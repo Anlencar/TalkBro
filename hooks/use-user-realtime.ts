@@ -1,32 +1,48 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 /**
- * Assina o tópico privado user:{id}. Por enquanto reage a mudanças de
- * participação em servidores (entrada, expulsão, banimento) atualizando
- * os dados do servidor. Notificações e DMs entram nas próximas etapas.
+ * Assina o tópico privado user:{id} (uma vez para o app todo):
+ * - "membership": entrou/saiu/foi removido de servidores → atualiza a barra lateral
+ * - "dm_activity": nova mensagem privada → atualiza a lista de DMs e não lidas
  */
 export function useUserRealtime(userId: string) {
   const router = useRouter();
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
     let cancelled = false;
-    const channel = supabase.channel(`user:${userId}`, { config: { private: true } });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Agrupa várias atualizações seguidas em uma única
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => router.refresh(), 400);
+    };
 
-    channel.on("broadcast", { event: "membership" }, () => router.refresh());
+    const channel = supabase.channel(`user:${userId}`, { config: { private: true } });
+    channel.on("broadcast", { event: "membership" }, refresh);
+    channel.on("broadcast", { event: "dm_activity" }, (msg) => {
+      const p = msg.payload as { conversation_id?: string; author_id?: string };
+      // A própria mensagem enviada não precisa atualizar a lista
+      if (p.author_id === userId && pathRef.current === `/dm/${p.conversation_id}`) return;
+      refresh();
+    });
 
     (async () => {
-      await supabase.realtime.setAuth(); // usa o token da sessão atual
+      await supabase.realtime.setAuth();
       if (!cancelled) channel.subscribe();
     })();
 
     return () => {
       cancelled = true;
-      supabase.removeChannel(channel);
+      clearTimeout(timer);
+      void supabase.removeChannel(channel);
     };
   }, [userId, router]);
 }
