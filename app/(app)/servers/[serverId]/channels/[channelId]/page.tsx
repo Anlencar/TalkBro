@@ -11,7 +11,15 @@ import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { hasPermission, type Permission } from "@/lib/permissions";
 import { createSupabaseServerClient, getCurrentUser } from "@/lib/supabase/server";
 import { getChannelChatData } from "@/services/chat-queries";
-import { getProfile, getServerChannels, getServerMembers, isUuid } from "@/services/queries";
+import { BOOST_LEVELS, boostLevel } from "@/lib/shop";
+import {
+  getProfile,
+  getServerBoostCount,
+  getServerChannels,
+  getServerEmojis,
+  getServerMembers,
+  isUuid,
+} from "@/services/queries";
 import { channelScope, type ChatPermissions } from "@/types/chat";
 
 type Params = Promise<{ serverId: string; channelId: string }>;
@@ -50,9 +58,10 @@ export default async function ChannelPage({ params }: { params: Params }) {
   if (channel.type !== "text") {
     const voiceUser = (await getCurrentUser())!;
     const vSupabase = await createSupabaseServerClient();
-    const [vProfile, vPerms] = await Promise.all([
+    const [vProfile, vPerms, boosts] = await Promise.all([
       getProfile(voiceUser.id),
       vSupabase.rpc("channel_permissions", { p_channel: channel.id }),
+      getServerBoostCount(serverId),
     ]);
     if (!vProfile) notFound();
     const perms = (vPerms.data ?? []) as Permission[];
@@ -69,6 +78,7 @@ export default async function ChannelPage({ params }: { params: Params }) {
             me={{ id: vProfile.id, name: vProfile.display_name || vProfile.username, avatarUrl: vProfile.avatar_url }}
             canSpeak={hasPermission(perms, "speak")}
             canVideo={hasPermission(perms, "video")}
+            audioKbps={BOOST_LEVELS[boostLevel(boosts)]!.audioKbps}
           />
         ) : (
           <EmptyState
@@ -83,12 +93,13 @@ export default async function ChannelPage({ params }: { params: Params }) {
 
   const user = (await getCurrentUser())!;
   const supabase = await createSupabaseServerClient();
-  const [profile, members, initial, permsRes, memberRow] = await Promise.all([
+  const [profile, members, initial, permsRes, memberRow, serverEmojis] = await Promise.all([
     getProfile(user.id),
     getServerMembers(serverId, 200),
     getChannelChatData(channel.id, user.id),
     supabase.rpc("channel_permissions", { p_channel: channel.id }),
     supabase.from("server_members").select("muted_until").eq("server_id", serverId).eq("user_id", user.id).maybeSingle(),
+    getServerEmojis(serverId),
   ]);
   if (!profile) notFound();
 
@@ -119,6 +130,7 @@ export default async function ChannelPage({ params }: { params: Params }) {
     <TwoPane sidebar={<ServerSidebar serverId={serverId} />} aside={<MemberList serverId={serverId} />} header={header} fill>
       <ChatView
         key={channel.id}
+        serverEmojis={serverEmojis}
         scope={channelScope(channel.id)}
         initial={initial}
         me={me}
