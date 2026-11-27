@@ -98,7 +98,6 @@ export function EmojisTab({ data }: { data: ServerSettingsData }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-extrabold">Emojis</h2>
         <p className="text-sm text-muted">
           Emojis do servidor podem ser usados por todos os membros, digitando <code className="rounded bg-surface-2 px-1">:nome:</code>{" "}
           ou pelo seletor de emojis. GIF animado é aceito.
