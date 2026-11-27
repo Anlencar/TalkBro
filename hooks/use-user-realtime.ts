@@ -8,6 +8,8 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
  * Assina o tópico privado user:{id} (uma vez para o app todo):
  * - "membership": entrou/saiu/foi removido de servidores → atualiza a barra lateral
  * - "dm_activity": nova mensagem privada → atualiza a lista de DMs e não lidas
+ * - "friends": pedidos de amizade / amizades mudaram → atualiza a tela
+ * - "call": alguém está ligando → evento "talkbro:call" (IncomingCallNotice)
  */
 export function useUserRealtime(userId: string) {
   const router = useRouter();
@@ -32,6 +34,11 @@ export function useUserRealtime(userId: string) {
       // A própria mensagem enviada não precisa atualizar a lista
       if (p.author_id === userId && pathRef.current === `/dm/${p.conversation_id}`) return;
       refresh();
+    });
+
+    channel.on("broadcast", { event: "friends" }, refresh);
+    channel.on("broadcast", { event: "call" }, (msg) => {
+      window.dispatchEvent(new CustomEvent("talkbro:call", { detail: msg.payload }));
     });
 
     (async () => {
