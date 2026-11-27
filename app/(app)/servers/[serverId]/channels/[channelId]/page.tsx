@@ -62,6 +62,7 @@ export default async function ChannelPage({ params }: { params: Params }) {
         {hasPermission(perms, "connect_voice") ? (
           <VoiceRoom
             key={channel.id}
+            serverId={serverId}
             channelId={channel.id}
             channelName={channel.name}
             type={channel.type}
