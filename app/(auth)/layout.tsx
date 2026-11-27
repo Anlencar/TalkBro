@@ -23,8 +23,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Image
             src="/images/branding/talkbro-logo.png"
             alt="TalkBro — Converse. Faça amigos. Seja parte da comunidade!"
-            width={760}
-            height={610}
+            width={1273}
+            height={1095}
             priority
             className="h-auto w-full max-w-lg drop-shadow-[0_0_40px_rgba(139,92,246,0.35)]"
           />
@@ -45,8 +45,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Image
             src="/images/branding/talkbro-logo.png"
             alt="TalkBro"
-            width={760}
-            height={610}
+            width={1273}
+            height={1095}
             priority
             className="h-auto w-56 rounded-2xl"
           />
