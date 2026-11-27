@@ -10,6 +10,7 @@ import { Avatar, PRESENCE_LABEL } from "@/components/ui/avatar";
 import { useToast } from "@/components/ui/toaster";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
+import { visibleItem } from "@/lib/shop";
 import { cn, displayNameOf } from "@/lib/utils";
 import type { PresenceStatus } from "@/types/models";
 import { useShell } from "./app-shell";
@@ -67,7 +68,13 @@ export function UserPanel() {
         aria-haspopup="menu"
         aria-expanded={menuOpen}
       >
-        <Avatar src={profile.avatar_url} alt="" size={34} presence={presence} />
+        <Avatar
+          src={profile.avatar_url}
+          alt=""
+          size={34}
+          presence={presence}
+          decoration={visibleItem(profile.avatar_decoration, profile.premium_until)}
+        />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-fg">{displayNameOf(profile)}</span>
           <span className="block truncate text-xs text-muted">{profile.custom_status || PRESENCE_LABEL[presence]}</span>

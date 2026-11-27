@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Compass, LogIn, Plus } from "lucide-react";
 import { CreateServerModal } from "@/components/servers/create-server-modal";
 import { JoinServerModal } from "@/components/servers/join-server-modal";
+import { TB_GIFT_ICON } from "@/lib/shop";
 import { cn, initials } from "@/lib/utils";
 import { useShell } from "./app-shell";
 
@@ -65,6 +66,11 @@ export function ServerRail({ className }: { className?: string }) {
         <DockLink href="/discover" label="Descobrir comunidades" active={pathname === "/discover"}>
           <span className="flex h-full w-full items-center justify-center bg-surface-2 text-accent">
             <Compass className="h-6 w-6" />
+          </span>
+        </DockLink>
+        <DockLink href="/shop" label="Loja e Imperador" active={pathname === "/shop"}>
+          <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-accent/30 to-surface-2">
+            <Image src={TB_GIFT_ICON} alt="" width={40} height={40} />
           </span>
         </DockLink>
       </ul>

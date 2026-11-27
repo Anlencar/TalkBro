@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { IncomingCallNotice } from "@/components/voice/dm-call";
 import { VoiceProvider } from "@/components/voice/voice-provider";
 import { useUserRealtime } from "@/hooks/use-user-realtime";
 import type { Profile, Server } from "@/types/models";
@@ -30,6 +31,7 @@ export function AppShell({ profile, servers, children }: ShellData & { children:
           <ServerRail className="hidden md:flex" />
           <div className="flex min-w-0 flex-1 gap-2">{children}</div>
         </div>
+        <IncomingCallNotice />
       </VoiceProvider>
     </ShellContext.Provider>
   );
