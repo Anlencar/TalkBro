@@ -42,6 +42,26 @@ export function Composer(props: ComposerProps) {
     if (props.replyingTo) textareaRef.current?.focus();
   }, [props.replyingTo]);
 
+  // Fecha o seletor de emojis ao clicar fora ou apertar Esc
+  const emojiWrapRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (t.closest?.("[data-emoji-toggle]")) return;
+      if (emojiWrapRef.current && !emojiWrapRef.current.contains(t)) setEmojiOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setEmojiOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [emojiOpen]);
+
   const suggestions = useMemo(() => {
     if (!mention) return [];
     const q = mention.query.toLowerCase();
@@ -171,7 +191,7 @@ export function Composer(props: ComposerProps) {
       )}
 
       {emojiOpen && (
-        <div className="absolute bottom-full right-4 z-30 mb-2 w-80 rounded-3xl border border-line bg-surface p-3 shadow-2xl animate-slide-up">
+        <div ref={emojiWrapRef} className="absolute bottom-full right-4 z-30 mb-2 w-80 rounded-3xl border border-line bg-surface p-3 shadow-2xl animate-slide-up">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-faint">Pinguins do TalkBro</p>
           <div className="grid grid-cols-6 gap-1">
             {TB_EMOJIS.map((e) => (
@@ -305,6 +325,7 @@ export function Composer(props: ComposerProps) {
           />
           <button
             type="button"
+            data-emoji-toggle
             onClick={() => setEmojiOpen((o) => !o)}
             className={cn("rounded-full p-2 transition hover:bg-surface-3 hover:text-fg", emojiOpen ? "text-accent" : "text-muted")}
             aria-label="Emojis"
