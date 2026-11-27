@@ -3,7 +3,8 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2, Paperclip, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { formatDateTime, formatTime, QUICK_REACTIONS } from "@/lib/chat/format";
+import { TB_EMOJIS, tbEmojiCode, tbEmojiSrc, UNICODE_EMOJIS } from "@/lib/chat/emojis";
+import { formatDateTime, formatTime } from "@/lib/chat/format";
 import { cn } from "@/lib/utils";
 import type { ChatAttachment, ChatMessage, ChatProfile, ChatReaction } from "@/types/chat";
 import { AttachmentView } from "./attachment-view";
@@ -42,11 +43,19 @@ function ToolbarButton({ label, onClick, children }: { label: string; onClick: (
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="rounded-md p-1.5 text-muted transition hover:bg-surface-3 hover:text-fg"
+      className="rounded-full p-1.5 text-muted transition hover:bg-surface-3 hover:text-fg"
     >
       {children}
     </button>
   );
+}
+
+function ReactionGlyph({ emoji, size = 18 }: { emoji: string; size?: number }) {
+  const code = tbEmojiCode(emoji);
+  if (code)
+    // eslint-disable-next-line @next/next/no-img-element -- emoji local
+    return <img src={tbEmojiSrc(code)} alt={emoji} width={size} height={size} className="inline-block" draggable={false} />;
+  return <span style={{ fontSize: size * 0.85 }}>{emoji}</span>;
 }
 
 export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
@@ -55,8 +64,9 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
   const pickerRef = useRef<HTMLDivElement>(null);
   const mine = m.author_id === meId;
   const pending = m.status === "sending" || m.status === "failed";
-  const mentionsMe = !!m.mentions?.includes(meId) || !!m.mention_everyone;
+  const mentionsMe = !mine && (!!m.mentions?.includes(meId) || !!m.mention_everyone);
   const name = author ? author.display_name || author.username : m.author_id ? "Usuário" : "Usuário removido";
+  const showHeader = !grouped || !!m.reply_to_id;
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -68,47 +78,56 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
   }, [pickerOpen]);
 
   // Agrupa reações por emoji
-  const grouped_reactions = new Map<string, { count: number; mine: boolean }>();
+  const groupedReactions = new Map<string, { count: number; mine: boolean }>();
   for (const r of reactions) {
-    const g = grouped_reactions.get(r.emoji) ?? { count: 0, mine: false };
+    const g = groupedReactions.get(r.emoji) ?? { count: 0, mine: false };
     g.count++;
     if (r.user_id === meId) g.mine = true;
-    grouped_reactions.set(r.emoji, g);
+    groupedReactions.set(r.emoji, g);
   }
+  const hasText = !!m.content && !props.isEditing;
 
   return (
     <div
       id={`msg-${m.id}`}
       className={cn(
-        "group relative flex gap-3 px-4 transition-colors hover:bg-surface-2/60",
-        grouped && !m.reply_to_id ? "py-0.5" : "mt-3 py-1",
-        mentionsMe && "border-l-2 border-warning bg-warning/5",
+        "group relative flex gap-2.5 px-4 transition-colors sm:px-6",
+        mine && "flex-row-reverse",
+        showHeader ? "mt-4" : "mt-1",
         pending && "opacity-70",
       )}
     >
-      {/* Coluna do avatar / horário */}
-      <div className="w-10 shrink-0">
-        {grouped && !m.reply_to_id ? (
-          <span className="invisible block pt-1 text-right text-[10px] text-faint group-hover:visible">
-            {formatTime(m.created_at)}
-          </span>
-        ) : (
-          <Avatar src={author?.avatar_url} alt="" size={40} />
-        )}
-      </div>
+      {/* Avatar (só para os outros, no início do grupo) */}
+      {!mine && (
+        <div className="w-9 shrink-0 pt-5">
+          {showHeader && <Avatar src={author?.avatar_url} alt="" size={36} />}
+        </div>
+      )}
 
-      <div className="min-w-0 flex-1">
+      <div className={cn("flex min-w-0 max-w-[min(42rem,85%)] flex-col", mine ? "items-end" : "items-start")}>
+        {showHeader && (
+          <div className={cn("mb-1 flex items-baseline gap-2 px-1", mine && "flex-row-reverse")}>
+            {!mine && <span className="text-sm font-semibold text-fg">{name}</span>}
+            <time className="text-[11px] text-faint" dateTime={m.created_at} title={new Date(m.created_at).toLocaleString("pt-BR")}>
+              {formatDateTime(m.created_at)}
+            </time>
+            {m.pinned_at && <Pin className="h-3 w-3 text-accent" aria-label="Mensagem fixada" />}
+          </div>
+        )}
+
         {m.reply_to_id && (
           <button
             type="button"
             onClick={() => props.onJumpTo(m.reply_to_id!)}
-            className="mb-0.5 flex max-w-full items-center gap-1.5 text-left text-xs text-muted hover:text-fg"
+            className={cn(
+              "mb-1 flex max-w-full items-center gap-1.5 rounded-xl border-l-2 border-accent bg-surface-2/70 px-2.5 py-1 text-left text-xs text-muted hover:text-fg",
+            )}
           >
             <Reply className="h-3 w-3 shrink-0 -scale-x-100" aria-hidden />
             {replyTo?.message ? (
               <>
                 <span className="font-semibold text-fg/80">
-                  @{replyTo.author ? replyTo.author.display_name || replyTo.author.username : "usuário"}
+                  {replyTo.author ? replyTo.author.display_name || replyTo.author.username : "usuário"}
                 </span>
                 <span className="truncate">{replyTo.message.content || "Anexo"}</span>
               </>
@@ -118,33 +137,33 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
           </button>
         )}
 
-        {(!grouped || m.reply_to_id) && (
-          <div className="flex items-baseline gap-2">
-            <span className="font-semibold text-fg">{name}</span>
-            <time className="text-xs text-faint" dateTime={m.created_at} title={new Date(m.created_at).toLocaleString("pt-BR")}>
-              {formatDateTime(m.created_at)}
-            </time>
-            {m.pinned_at && <Pin className="h-3 w-3 text-accent" aria-label="Mensagem fixada" />}
-          </div>
-        )}
-
         {props.isEditing ? (
-          <EditBox initial={m.content} usernameOf={props.usernameOf} onSave={props.onEditSave} onCancel={props.onEditCancel} />
-        ) : (
-          <>
-            <MessageContent content={m.content} meId={meId} nameOf={nameOf} />
-            {m.edited_at && <span className="text-[11px] text-faint"> (editado)</span>}
-          </>
-        )}
+          <div className="w-[min(36rem,80vw)]">
+            <EditBox initial={m.content} usernameOf={props.usernameOf} onSave={props.onEditSave} onCancel={props.onEditCancel} />
+          </div>
+        ) : hasText ? (
+          <div
+            className={cn(
+              "relative rounded-[20px] px-3.5 py-2 shadow-sm",
+              mine ? "tb-bubble-mine rounded-br-md" : "border border-line bg-surface-2 text-fg rounded-bl-md",
+              grouped && !m.reply_to_id && (mine ? "rounded-tr-md" : "rounded-tl-md"),
+              mentionsMe && "ring-2 ring-warning/70",
+            )}
+            title={grouped ? formatTime(m.created_at) : undefined}
+          >
+            <MessageContent content={m.content} meId={meId} nameOf={nameOf} mine={mine} />
+            {m.edited_at && <span className={cn("text-[11px]", mine ? "text-white/70" : "text-faint")}> (editado)</span>}
+          </div>
+        ) : null}
 
         {/* Anexos enviados e em envio */}
         {(attachments.length > 0 || m.pendingFiles?.length) && (
-          <div className="mt-1.5 flex flex-col gap-2">
+          <div className={cn("mt-1.5 flex flex-col gap-2", mine && "items-end")}>
             {attachments.map((a) => (
               <AttachmentView key={a.id} attachment={a} />
             ))}
             {m.pendingFiles?.map((f, i) => (
-              <div key={i} className="flex max-w-sm items-center gap-2 rounded-xl border border-dashed border-line p-2.5 text-sm text-muted">
+              <div key={i} className="flex max-w-sm items-center gap-2 rounded-2xl border border-dashed border-line p-2.5 text-sm text-muted">
                 <Paperclip className="h-4 w-4" /> <span className="truncate">{f.name}</span>
                 <Loader2 className="ml-auto h-4 w-4 animate-spin" />
               </div>
@@ -153,9 +172,9 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
         )}
 
         {/* Estado de envio */}
-        {m.status === "sending" && <p className="mt-0.5 text-[11px] text-faint">Enviando…</p>}
+        {m.status === "sending" && <p className="mt-0.5 px-1 text-[11px] text-faint">Enviando…</p>}
         {m.status === "failed" && (
-          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-danger">
+          <p className="mt-1 flex flex-wrap items-center gap-2 px-1 text-xs text-danger">
             <AlertCircle className="h-3.5 w-3.5" /> {m.error ?? "Falha ao enviar."}
             <button className="font-semibold underline" onClick={props.onRetry}>
               Tentar de novo
@@ -165,25 +184,25 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
             </button>
           </p>
         )}
-        {m.status !== "failed" && m.error && <p className="mt-0.5 text-xs text-danger">{m.error}</p>}
+        {m.status !== "failed" && m.error && <p className="mt-0.5 px-1 text-xs text-danger">{m.error}</p>}
 
         {/* Reações */}
-        {grouped_reactions.size > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {[...grouped_reactions.entries()].map(([emoji, g]) => (
+        {groupedReactions.size > 0 && (
+          <div className={cn("mt-1 flex flex-wrap gap-1", mine && "justify-end")}>
+            {[...groupedReactions.entries()].map(([emoji, g]) => (
               <button
                 key={emoji}
                 type="button"
                 disabled={!props.canReact}
                 onClick={() => props.onReact(emoji)}
                 className={cn(
-                  "flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-sm transition",
-                  g.mine ? "border-accent bg-accent/15 text-fg" : "border-line bg-surface-2 text-muted hover:border-faint",
+                  "flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm transition hover:-translate-y-px",
+                  g.mine ? "border-accent bg-accent/15 text-fg" : "border-line bg-surface text-muted hover:border-faint",
                 )}
                 aria-pressed={g.mine}
                 aria-label={`${emoji} ${g.count}`}
               >
-                <span>{emoji}</span>
+                <ReactionGlyph emoji={emoji} />
                 <span className="text-xs font-semibold">{g.count}</span>
               </button>
             ))}
@@ -191,12 +210,12 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
         )}
       </div>
 
-      {/* Barra de ações ao passar o mouse */}
+      {/* Ações ao passar o mouse */}
       {!pending && !props.isEditing && (
         <div
           ref={pickerRef}
           className={cn(
-            "absolute -top-4 right-4 z-10 items-center rounded-lg border border-line bg-surface p-0.5 shadow-lg",
+            "relative z-10 items-center self-center rounded-full border border-line bg-surface p-0.5 shadow-lg",
             pickerOpen ? "flex" : "hidden group-hover:flex group-focus-within:flex",
           )}
         >
@@ -225,19 +244,24 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
           )}
 
           {pickerOpen && (
-            <div className="absolute right-0 top-9 flex gap-0.5 rounded-xl border border-line bg-surface p-1 shadow-2xl animate-fade-in">
-              {QUICK_REACTIONS.map((e) => (
+            <div
+              className={cn(
+                "absolute bottom-full z-20 mb-2 grid w-72 grid-cols-8 gap-0.5 rounded-2xl border border-line bg-surface p-2 shadow-2xl animate-fade-in",
+                mine ? "right-0" : "left-0",
+              )}
+            >
+              {[...TB_EMOJIS.map((e) => `:${e.code}:`), ...UNICODE_EMOJIS].map((e) => (
                 <button
                   key={e}
                   type="button"
-                  className="rounded-lg p-1.5 text-lg transition hover:scale-110 hover:bg-surface-2"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg transition hover:scale-110 hover:bg-surface-2"
                   onClick={() => {
                     props.onReact(e);
                     setPickerOpen(false);
                   }}
                   aria-label={`Reagir com ${e}`}
                 >
-                  {e}
+                  <ReactionGlyph emoji={e} size={24} />
                 </button>
               ))}
             </div>

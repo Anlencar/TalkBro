@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileText, Paperclip, Send, X } from "lucide-react";
+import { FileText, Paperclip, Send, Smile, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { useToast } from "@/components/ui/toaster";
+import { TB_EMOJIS, tbEmojiSrc, UNICODE_EMOJIS } from "@/lib/chat/emojis";
 import { ALLOWED_FILE_TYPES, checkFile, MAX_FILES_PER_MESSAGE, MAX_MESSAGE_LENGTH } from "@/lib/chat/format";
 import { cn } from "@/lib/utils";
 import type { ChatProfile } from "@/types/chat";
@@ -25,6 +26,7 @@ export function Composer(props: ComposerProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [mention, setMention] = useState<{ query: string; start: number } | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -88,6 +90,21 @@ export function Composer(props: ComposerProps) {
     });
   };
 
+  const insertAtCursor = (value: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    const needsSpace = start > 0 && !/\s$/.test(text.slice(0, start));
+    const piece = `${needsSpace ? " " : ""}${value} `;
+    const next = text.slice(0, start) + piece + text.slice(end);
+    setText(next.slice(0, MAX_MESSAGE_LENGTH));
+    requestAnimationFrame(() => {
+      el?.focus();
+      const pos = start + piece.length;
+      el?.setSelectionRange(pos, pos);
+    });
+  };
+
   const submit = () => {
     const value = text.trim();
     if (!value && !files.length) return;
@@ -99,6 +116,7 @@ export function Composer(props: ComposerProps) {
     setText("");
     setFiles([]);
     setMention(null);
+    setEmojiOpen(false);
   };
 
   if (props.disabledReason) {
@@ -152,9 +170,38 @@ export function Composer(props: ComposerProps) {
         </ul>
       )}
 
-      <div className="rounded-xl border border-line bg-surface-2 focus-within:border-accent/60">
+      {emojiOpen && (
+        <div className="absolute bottom-full right-4 z-30 mb-2 w-80 rounded-3xl border border-line bg-surface p-3 shadow-2xl animate-slide-up">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-faint">Pinguins do TalkBro</p>
+          <div className="grid grid-cols-6 gap-1">
+            {TB_EMOJIS.map((e) => (
+              <button
+                key={e.code}
+                type="button"
+                onClick={() => insertAtCursor(`:${e.code}:`)}
+                title={`:${e.code}:`}
+                aria-label={e.label}
+                className="flex h-11 w-11 items-center justify-center rounded-xl transition hover:scale-110 hover:bg-surface-2"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- emoji local */}
+                <img src={tbEmojiSrc(e.code)} alt="" className="h-9 w-9" draggable={false} />
+              </button>
+            ))}
+          </div>
+          <p className="mb-2 mt-3 text-[11px] font-bold uppercase tracking-wide text-faint">Clássicos</p>
+          <div className="grid grid-cols-8 gap-1">
+            {UNICODE_EMOJIS.map((e) => (
+              <button key={e} type="button" onClick={() => insertAtCursor(e)} className="rounded-lg p-1 text-xl transition hover:bg-surface-2">
+                {e}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-3xl border border-line bg-surface-2 shadow-sm focus-within:border-accent/60 focus-within:shadow-[0_0_0_4px_var(--tb-accent-glow)]">
         {props.replyingTo && (
-          <div className="flex items-center justify-between rounded-t-xl border-b border-line bg-surface-3/50 px-3 py-1.5 text-xs text-muted">
+          <div className="flex items-center justify-between rounded-t-3xl border-b border-line bg-surface-3/50 px-4 py-1.5 text-xs text-muted">
             <span>
               Respondendo a <strong className="text-fg">{props.replyingTo.name}</strong>
             </span>
@@ -188,7 +235,7 @@ export function Composer(props: ComposerProps) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="rounded-lg p-2 text-muted transition hover:bg-surface-3 hover:text-fg"
+                className="rounded-full p-2 text-muted transition hover:bg-surface-3 hover:text-fg"
                 aria-label="Anexar arquivos"
                 title="Anexar arquivos (até 25 MB)"
               >
@@ -258,9 +305,19 @@ export function Composer(props: ComposerProps) {
           />
           <button
             type="button"
+            onClick={() => setEmojiOpen((o) => !o)}
+            className={cn("rounded-full p-2 transition hover:bg-surface-3 hover:text-fg", emojiOpen ? "text-accent" : "text-muted")}
+            aria-label="Emojis"
+            aria-expanded={emojiOpen}
+            title="Emojis"
+          >
+            <Smile className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
             onClick={submit}
             disabled={!text.trim() && !files.length}
-            className="rounded-lg bg-accent p-2 text-white transition hover:bg-accent-strong disabled:bg-transparent disabled:text-faint"
+            className="rounded-full bg-gradient-to-br from-accent to-accent-strong p-2.5 text-white shadow-glow transition hover:brightness-110 disabled:bg-none disabled:bg-transparent disabled:text-faint disabled:shadow-none"
             aria-label="Enviar mensagem"
           >
             <Send className="h-5 w-5" />

@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { tbEmojiSrc } from "@/lib/chat/emojis";
 import { tokenize } from "@/lib/chat/format";
 import { cn } from "@/lib/utils";
 
@@ -9,19 +10,35 @@ interface Props {
   meId: string;
   nameOf: (id: string) => string | undefined;
   className?: string;
+  /** Mensagem própria (balão roxo): ajusta cores de link e menção */
+  mine?: boolean;
 }
 
 /**
  * Renderiza o texto da mensagem com segurança: tudo é texto do React
- * (escapado). Só links http(s) e menções viram elementos.
+ * (escapado). Só links http(s), menções e emojis do TalkBro viram elementos.
  */
-export const MessageContent = memo(function MessageContent({ content, meId, nameOf, className }: Props) {
+export const MessageContent = memo(function MessageContent({ content, meId, nameOf, className, mine }: Props) {
   if (!content) return null;
   const tokens = tokenize(content);
+  // Só emojis → aparecem grandes
+  const jumbo = tokens.length <= 6 && tokens.every((t) => t.type === "emoji" || (t.type === "text" && !t.value.trim()));
   return (
-    <p className={cn("whitespace-pre-wrap break-words text-[15px] leading-relaxed text-fg/95", className)}>
+    <p className={cn("whitespace-pre-wrap break-words text-[15px] leading-relaxed", className)}>
       {tokens.map((t, i) => {
         if (t.type === "text") return <span key={i}>{t.value}</span>;
+        if (t.type === "emoji")
+          return (
+            // eslint-disable-next-line @next/next/no-img-element -- emoji pequeno e local
+            <img
+              key={i}
+              src={tbEmojiSrc(t.code)}
+              alt={`:${t.code}:`}
+              title={`:${t.code}:`}
+              className={cn("inline-block align-middle", jumbo ? "h-14 w-14" : "mx-0.5 h-6 w-6")}
+              draggable={false}
+            />
+          );
         if (t.type === "link")
           return (
             <a
@@ -29,7 +46,7 @@ export const MessageContent = memo(function MessageContent({ content, meId, name
               href={t.href}
               target="_blank"
               rel="noopener noreferrer nofollow ugc"
-              className="text-accent underline-offset-2 hover:underline"
+              className={cn("underline-offset-2 hover:underline", mine ? "font-medium text-white underline" : "text-accent")}
             >
               {t.value}
             </a>
@@ -39,8 +56,8 @@ export const MessageContent = memo(function MessageContent({ content, meId, name
           <span
             key={i}
             className={cn(
-              "rounded px-1 font-medium",
-              t.userId === meId ? "bg-warning/20 text-warning" : "bg-accent/15 text-accent",
+              "rounded-md px-1 font-semibold",
+              mine ? "bg-white/20 text-white" : t.userId === meId ? "bg-warning/20 text-warning" : "bg-accent/15 text-accent",
             )}
           >
             @{name}
