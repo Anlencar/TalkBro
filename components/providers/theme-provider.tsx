@@ -2,8 +2,9 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
-export type Theme = "dark" | "light";
-export const THEME_COOKIE = "tb-theme";
+import { THEME_COOKIE, type Theme } from "@/lib/theme";
+
+export type { Theme };
 
 interface ThemeApi {
   theme: Theme;
