@@ -76,3 +76,14 @@ describe("agrupamento e ordem", () => {
     expect(list.map((x) => x.id)).toEqual(["c", "a", "b"]);
   });
 });
+
+describe("emojis do TalkBro", () => {
+  it("reconhece :tb_*: conhecidos e ignora desconhecidos", () => {
+    expect(tokenize("oi :tb_rindo: e :tb_nao_existe:")).toEqual([
+      { type: "text", value: "oi " },
+      { type: "emoji", code: "tb_rindo" },
+      { type: "text", value: " e " },
+      { type: "text", value: ":tb_nao_existe:" },
+    ]);
+  });
+});
