@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ChatView } from "@/components/chat/chat-view";
+import { PinnedButton } from "@/components/chat/pinned-button";
 import { TwoPane } from "@/components/layout/two-pane";
-import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { MemberList } from "@/components/servers/member-list";
 import { ServerSidebar } from "@/components/servers/server-sidebar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getServerChannels, isUuid } from "@/services/queries";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
+import { hasPermission, type Permission } from "@/lib/permissions";
+import { createSupabaseServerClient, getCurrentUser } from "@/lib/supabase/server";
+import { getChannelChatData } from "@/services/chat-queries";
+import { getProfile, getServerChannels, getServerMembers, isUuid } from "@/services/queries";
+import { channelScope, type ChatPermissions } from "@/types/chat";
 
 type Params = Promise<{ serverId: string; channelId: string }>;
 
@@ -25,31 +31,82 @@ export default async function ChannelPage({ params }: { params: Params }) {
   if (!channel) notFound();
 
   const Icon = CHANNEL_ICONS[channel.type];
+  const header = (
+    <>
+      <Icon className="h-5 w-5 shrink-0 text-faint" aria-hidden />
+      <h1 className="truncate font-semibold">{channel.name}</h1>
+      {channel.topic && (
+        <p className="hidden truncate border-l border-line pl-3 text-sm text-muted sm:block">{channel.topic}</p>
+      )}
+      {channel.type === "text" && (
+        <div className="ml-auto">
+          <PinnedButton channelId={channel.id} />
+        </div>
+      )}
+    </>
+  );
+
+  if (channel.type !== "text") {
+    // Voz e vídeo entram numa etapa dedicada (WebRTC). Nada é simulado.
+    return (
+      <TwoPane sidebar={<ServerSidebar serverId={serverId} />} aside={<MemberList serverId={serverId} />} header={header}>
+        <EmptyState
+          className="min-h-full"
+          title={channel.name}
+          description="As chamadas de voz e vídeo entram em uma etapa dedicada, com WebRTC e servidores STUN/TURN."
+        />
+      </TwoPane>
+    );
+  }
+
+  const user = (await getCurrentUser())!;
+  const supabase = await createSupabaseServerClient();
+  const [profile, members, initial, permsRes, memberRow] = await Promise.all([
+    getProfile(user.id),
+    getServerMembers(serverId, 200),
+    getChannelChatData(channel.id, user.id),
+    supabase.rpc("channel_permissions", { p_channel: channel.id }),
+    supabase.from("server_members").select("muted_until").eq("server_id", serverId).eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (!profile) notFound();
+
+  const perms = (permsRes.data ?? []) as Permission[];
+  const mutedUntil = (memberRow.data as { muted_until: string | null } | null)?.muted_until;
+  const muted = !!mutedUntil && new Date(mutedUntil) > new Date();
+
+  const permissions: ChatPermissions = {
+    canSend: hasPermission(perms, "send_messages"),
+    canAttach: hasPermission(perms, "attach_files"),
+    canReact: hasPermission(perms, "add_reactions"),
+    canPin: hasPermission(perms, "pin_messages") || hasPermission(perms, "manage_messages"),
+    canManageMessages: hasPermission(perms, "manage_messages"),
+    sendBlockedReason: muted
+      ? `Você está silenciado neste servidor até ${new Date(mutedUntil!).toLocaleString("pt-BR")}.`
+      : "Você não tem permissão para enviar mensagens neste canal.",
+  };
+
+  const me = { id: profile.id, username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url };
+  const memberProfiles = members.map((m) => ({
+    id: m.profile.id,
+    username: m.profile.username,
+    display_name: m.nickname || m.profile.display_name,
+    avatar_url: m.profile.avatar_url,
+  }));
 
   return (
-    <TwoPane
-      sidebar={<ServerSidebar serverId={serverId} />}
-      aside={<MemberList serverId={serverId} />}
-      header={
-        <>
-          <Icon className="h-5 w-5 shrink-0 text-faint" aria-hidden />
-          <h1 className="truncate font-semibold">{channel.name}</h1>
-          {channel.topic && (
-            <p className="hidden truncate border-l border-line pl-3 text-sm text-muted sm:block">{channel.topic}</p>
-          )}
-        </>
-      }
-    >
-      {/* Etapa 3: histórico paginado, envio em tempo real, reações, anexos etc.
-          Etapa 6: interface de voz/vídeo (WebRTC). Até lá, não simulamos nada. */}
-      <EmptyState
-        className="min-h-full"
-        title={channel.type === "text" ? `Bem-vindo a #${channel.name}` : channel.name}
-        description={
-          channel.type === "text"
-            ? "O chat em tempo real deste canal entra na próxima etapa de desenvolvimento."
-            : "As chamadas de voz e vídeo entram em uma etapa dedicada, com WebRTC e servidores STUN/TURN."
-        }
+    <TwoPane sidebar={<ServerSidebar serverId={serverId} />} aside={<MemberList serverId={serverId} />} header={header} fill>
+      <ChatView
+        key={channel.id}
+        scope={channelScope(channel.id)}
+        initial={initial}
+        me={me}
+        members={memberProfiles}
+        permissions={permissions}
+        placeholder={`Conversar em #${channel.name}`}
+        welcome={{
+          title: `Bem-vindo a #${channel.name}!`,
+          description: `Este é o começo do canal #${channel.name}.`,
+        }}
       />
     </TwoPane>
   );
