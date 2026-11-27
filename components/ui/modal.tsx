@@ -32,7 +32,8 @@ export function Modal({ open, onClose, title, description, children, className }
         if (e.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-0 text-fg shadow-2xl",
+        "m-auto w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface p-0 text-fg shadow-2xl",
+        !className?.includes("max-w-") && "max-w-md",
         "backdrop:bg-black/70 backdrop:backdrop-blur-sm open:animate-slide-up",
         className,
       )}
