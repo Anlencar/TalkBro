@@ -1,5 +1,6 @@
 import { hasPermission } from "@/lib/permissions";
 import { getCurrentUser } from "@/lib/supabase/server";
+import { getUnreadChannelIds } from "@/services/chat-queries";
 import { getMyServerPermissions, getServer, getServerChannels } from "@/services/queries";
 import type { Channel } from "@/types/models";
 import { ChannelLink } from "./channel-link";
@@ -22,6 +23,7 @@ export async function ServerSidebar({ serverId }: { serverId: string }) {
     getMyServerPermissions(serverId),
   ]);
   if (!server) return null;
+  const unread = user ? await getUnreadChannelIds(channels.filter((c) => c.type === "text"), user.id) : new Set<string>();
 
   return (
     <div className="flex flex-col">
@@ -41,7 +43,7 @@ export async function ServerSidebar({ serverId }: { serverId: string }) {
             <ul className="space-y-0.5">
               {list.map((c) => (
                 <li key={c.id}>
-                  <ChannelLink serverId={server.id} channel={c} />
+                  <ChannelLink serverId={server.id} channel={c} unread={unread.has(c.id)} />
                 </li>
               ))}
             </ul>
