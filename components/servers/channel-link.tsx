@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Hash, Lock, Video, Volume2 } from "lucide-react";
+import { Lock } from "lucide-react";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { cn } from "@/lib/utils";
 import type { Channel } from "@/types/models";
-
-export const CHANNEL_ICONS = { text: Hash, voice: Volume2, video: Video } as const;
 
 export function ChannelLink({ serverId, channel }: { serverId: string; channel: Channel }) {
   const href = `/servers/${serverId}/channels/${channel.id}`;
