@@ -4,6 +4,7 @@ import { ChatView } from "@/components/chat/chat-view";
 import { HomeSidebar } from "@/components/home/home-sidebar";
 import { TwoPane } from "@/components/layout/two-pane";
 import { Avatar } from "@/components/ui/avatar";
+import { DmCallButtons, DmCallPanel } from "@/components/voice/dm-call";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { getDmChatData, getDmPeer } from "@/services/chat-queries";
 import { getProfile, isUuid } from "@/services/queries";
@@ -49,9 +50,17 @@ export default async function DmPage({ params }: { params: Params }) {
           <Avatar src={peer.avatar_url} alt="" size={28} presence={presence} />
           <h1 className="truncate font-semibold">{peerName}</h1>
           <span className="hidden truncate text-sm text-muted sm:inline">@{peer.username}</span>
+          <DmCallButtons conversationId={conversationId} peerName={peerName} />
         </>
       }
     >
+      <div className="flex min-h-0 flex-1 flex-col">
+        <DmCallPanel
+          conversationId={conversationId}
+          peerName={peerName}
+          me={{ id: profile.id, name: profile.display_name || profile.username, avatarUrl: profile.avatar_url }}
+        />
+        <div className="flex min-h-0 flex-1 flex-col">
       <ChatView
         key={conversationId}
         scope={dmScope(conversationId)}
@@ -65,6 +74,8 @@ export default async function DmPage({ params }: { params: Params }) {
           description: `Este é o começo da sua conversa privada com @${peer.username}.`,
         }}
       />
+        </div>
+      </div>
     </TwoPane>
   );
 }
