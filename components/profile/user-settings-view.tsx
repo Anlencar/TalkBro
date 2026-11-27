@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { Bell, Check, Loader2, LogOut, Palette, Shield, User, X } from "lucide-react";
+import { Bell, Check, Crown, Loader2, LogOut, Palette, Shield, Sparkles, User, Wallet, X } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { useTheme } from "@/components/providers/theme-provider";
 import { ImagePicker } from "@/components/server-settings/image-picker";
@@ -57,6 +58,20 @@ export function UserSettingsView({ profile, settings, email }: { profile: Profil
           >
             <t.icon className="h-4 w-4" /> {t.label}
           </button>
+        ))}
+        <p className="hidden px-3 pb-2 pt-4 text-[11px] font-bold uppercase tracking-wide text-faint md:block">BroCoins</p>
+        {[
+          { href: "/shop?tab=wallet", label: "Carteira", icon: Wallet },
+          { href: "/shop", label: "Loja", icon: Sparkles },
+          { href: "/shop?tab=premium", label: "Imperador", icon: Crown },
+        ].map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-fg"
+          >
+            <l.icon className="h-4 w-4" /> {l.label}
+          </Link>
         ))}
       </nav>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -209,8 +224,15 @@ function ProfileTab({ profile }: { profile: Profile }) {
             pronouns: f.pronouns,
             customStatus: f.custom_status,
             presence: profile.presence === "invisible" ? "offline" : profile.presence,
+            decoration: profile.avatar_decoration,
+            effect: profile.profile_effect,
+            nameStyle: profile.name_style,
+            premiumUntil: profile.premium_until,
           }}
         />
+        <Link href="/shop" className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline">
+          <Sparkles className="h-3.5 w-3.5" /> Decorações e efeitos na Loja
+        </Link>
       </div>
 
       {dirty && (

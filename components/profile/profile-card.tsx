@@ -1,4 +1,6 @@
+import { Crown } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
+import { effectClass, isPremiumActive, nameClass, visibleItem } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import type { PresenceStatus } from "@/types/models";
 
@@ -12,22 +14,42 @@ export interface ProfileCardData {
   pronouns?: string | null;
   customStatus: string | null;
   presence?: PresenceStatus | "offline";
+  decoration?: string | null;
+  effect?: string | null;
+  nameStyle?: string | null;
+  premiumUntil?: string | null;
 }
 
-/** Cartão de perfil (usado na prévia das configurações e no clique em membros). */
+/** Cartão de perfil (prévia das configurações, clique em membros, amigos). */
 export function ProfileCard({ p, className, children }: { p: ProfileCardData; className?: string; children?: React.ReactNode }) {
   const accent = p.accentColor ?? "#8b5cf6";
+  const deco = visibleItem(p.decoration, p.premiumUntil);
+  const fx = visibleItem(p.effect, p.premiumUntil);
+  const nameStyle = visibleItem(p.nameStyle, p.premiumUntil);
+  const premium = isPremiumActive(p.premiumUntil);
+
   return (
-    <div className={cn("overflow-hidden rounded-3xl border border-line bg-surface", className)}>
+    <div className={cn("relative isolate overflow-hidden rounded-3xl border border-line bg-surface", className)}>
+      {fx && <span aria-hidden className={effectClass(fx)} />}
       <div className="relative h-24" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}33)` }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- banner pode ser GIF animado */}
         {p.bannerUrl && <img src={p.bannerUrl} alt="" className="h-full w-full object-cover" />}
       </div>
-      <div className="px-4 pb-4">
+      <div className="relative px-4 pb-4">
         <div className="-mt-10 inline-block rounded-full p-1" style={{ background: "var(--tb-surface)" }}>
-          <Avatar src={p.avatarUrl} alt="" size={72} presence={p.presence} />
+          <Avatar src={p.avatarUrl} alt="" size={72} presence={p.presence} decoration={deco} />
         </div>
-        <p className="mt-1 font-display text-xl font-extrabold leading-tight">{p.name}</p>
+        <p className="mt-1 flex items-center gap-1.5 font-display text-xl font-extrabold leading-tight">
+          <span className={cn("truncate", nameClass(nameStyle))}>{p.name}</span>
+          {premium && (
+            <span
+              title="TalkBro Imperador"
+              className="inline-flex shrink-0 items-center rounded-full bg-gradient-to-r from-amber-300 to-amber-500 p-1 text-amber-950"
+            >
+              <Crown className="h-3 w-3" aria-label="TalkBro Imperador" />
+            </span>
+          )}
+        </p>
         <p className="text-sm text-muted">
           @{p.username}
           {p.pronouns ? <span className="text-faint"> · {p.pronouns}</span> : null}
