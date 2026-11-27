@@ -61,7 +61,8 @@ export interface Overwrite {
 export async function getServerSettingsData(serverId: string, userId: string) {
   const supabase = await createSupabaseServerClient();
 
-  const [server, roles, perms, channels, members, memberRoles, invites, bans, audit, topPos, overwrites] = await Promise.all([
+  const [server, roles, perms, channels, members, memberRoles, invites, bans, audit, topPos, overwrites, emojis, emojiLimit] =
+    await Promise.all([
     supabase
       .from("servers")
       .select("id, owner_id, name, description, icon_url, banner_url, is_public, member_count, vanity_code, created_at")
@@ -102,6 +103,12 @@ export async function getServerSettingsData(serverId: string, userId: string) {
       .limit(100),
     supabase.rpc("member_top_position", { p_server: serverId }),
     supabase.from("channel_permission_overwrites").select("channel_id, role_id, allow, deny"),
+    supabase
+      .from("server_emojis")
+      .select("id, name, animated, created_at, creator:profiles!server_emojis_created_by_fkey(username, display_name)")
+      .eq("server_id", serverId)
+      .order("created_at"),
+    supabase.rpc("server_emoji_limit", { p_server: serverId }),
   ]);
 
   if (!server.data) return null;
@@ -150,6 +157,14 @@ export async function getServerSettingsData(serverId: string, userId: string) {
     bans: (bans.data ?? []) as unknown as SettingsBan[],
     audit: (audit.data ?? []) as unknown as AuditEntry[],
     overwrites: ((overwrites.data ?? []) as Overwrite[]).filter((o) => channelIds.has(o.channel_id)),
+    emojis: (emojis.data ?? []) as unknown as {
+      id: string;
+      name: string;
+      animated: boolean;
+      created_at: string;
+      creator: { username: string; display_name: string | null } | null;
+    }[],
+    emojiLimit: typeof emojiLimit.data === "number" ? emojiLimit.data : 30,
   };
 }
 

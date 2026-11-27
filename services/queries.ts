@@ -6,7 +6,7 @@ import type { Permission } from "@/lib/permissions";
 import type { Channel, Profile, Server } from "@/types/models";
 
 const PROFILE_COLUMNS =
-  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, pronouns, created_at";
+  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, pronouns, avatar_decoration, profile_effect, name_style, premium_until, created_at";
 
 export const getProfile = cache(async (userId: string): Promise<Profile | null> => {
   const supabase = await createSupabaseServerClient();
@@ -60,7 +60,20 @@ export interface MemberListItem {
   nickname: string | null;
   profile: Pick<
     Profile,
-    "id" | "username" | "display_name" | "avatar_url" | "presence" | "custom_status" | "banner_url" | "bio" | "accent_color" | "pronouns"
+        | "id"
+    | "username"
+    | "display_name"
+    | "avatar_url"
+    | "presence"
+    | "custom_status"
+    | "banner_url"
+    | "bio"
+    | "accent_color"
+    | "pronouns"
+    | "avatar_decoration"
+    | "profile_effect"
+    | "name_style"
+    | "premium_until"
   >;
 }
 
@@ -69,7 +82,7 @@ export const getServerMembers = cache(async (serverId: string, limit = 100): Pro
   const { data } = await supabase
     .from("server_members")
     .select(
-      "user_id, nickname, profile:profiles(id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns)",
+      "user_id, nickname, profile:profiles(id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns, avatar_decoration, profile_effect, name_style, premium_until)",
     )
     .eq("server_id", serverId)
     .order("joined_at", { ascending: true })
@@ -79,3 +92,21 @@ export const getServerMembers = cache(async (serverId: string, limit = 100): Pro
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: string) => UUID_RE.test(v);
+
+/** Emojis personalizados do servidor (RLS: só membros). */
+export const getServerEmojis = cache(async (serverId: string) => {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("server_emojis")
+    .select("id, name, animated")
+    .eq("server_id", serverId)
+    .order("created_at", { ascending: true });
+  return (data ?? []) as { id: string; name: string; animated: boolean }[];
+});
+
+/** Quantidade de impulsos ativos do servidor. */
+export const getServerBoostCount = cache(async (serverId: string) => {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("server_boost_count", { p_server: serverId });
+  return typeof data === "number" ? data : 0;
+});
