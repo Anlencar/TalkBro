@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { VoiceProvider } from "@/components/voice/voice-provider";
 import { useUserRealtime } from "@/hooks/use-user-realtime";
 import type { Profile, Server } from "@/types/models";
 import { ServerRail } from "./server-rail";
@@ -24,10 +25,12 @@ export function AppShell({ profile, servers, children }: ShellData & { children:
 
   return (
     <ShellContext.Provider value={{ profile, servers }}>
-      <div className="flex h-dvh overflow-hidden bg-bg">
-        <ServerRail className="hidden md:flex" />
-        <div className="flex min-w-0 flex-1">{children}</div>
-      </div>
+      <VoiceProvider me={{ id: profile.id, name: profile.display_name || profile.username, avatarUrl: profile.avatar_url }}>
+        <div className="flex h-dvh gap-2 overflow-hidden md:p-2">
+          <ServerRail className="hidden md:flex" />
+          <div className="flex min-w-0 flex-1 gap-2">{children}</div>
+        </div>
+      </VoiceProvider>
     </ShellContext.Provider>
   );
 }

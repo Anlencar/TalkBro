@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ServerRail } from "./server-rail";
+import { VoiceDock } from "@/components/voice/voice-dock";
 import { UserPanel } from "./user-panel";
 
 interface TwoPaneProps {
@@ -39,8 +40,9 @@ export function TwoPane({ sidebar, header, aside, fill, children }: TwoPaneProps
   }, [drawerOpen]);
 
   const sidebarColumn = (
-    <div className="flex h-full w-60 flex-col bg-surface">
+    <div className="flex h-full w-64 flex-col overflow-hidden bg-surface md:tb-panel">
       <div className="min-h-0 flex-1 overflow-y-auto">{sidebar}</div>
+      <VoiceDock />
       <UserPanel />
     </div>
   );
@@ -71,8 +73,8 @@ export function TwoPane({ sidebar, header, aside, fill, children }: TwoPaneProps
         </div>
       </div>
 
-      <section className="flex min-w-0 flex-1 flex-col bg-surface-2/40">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface/60 px-3 backdrop-blur md:px-4">
+      <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:tb-panel">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3 md:px-5">
           <button
             type="button"
             className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg md:hidden"
@@ -86,9 +88,9 @@ export function TwoPane({ sidebar, header, aside, fill, children }: TwoPaneProps
         </header>
         <div className="flex min-h-0 flex-1">
           <div className={cn("min-w-0 flex-1", fill ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>{children}</div>
-          {aside && <aside className="hidden w-60 shrink-0 overflow-y-auto border-l border-line bg-surface xl:block">{aside}</aside>}
         </div>
       </section>
+      {aside && <aside className="tb-panel hidden w-64 shrink-0 overflow-y-auto xl:block">{aside}</aside>}
     </>
   );
 }
