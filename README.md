@@ -18,10 +18,10 @@ O projeto é construído em etapas. Esta tabela mostra **o que já funciona de p
 |---|---|---|
 | 1 | Estrutura, marca, banco completo com RLS, autenticação, layout principal | ✅ Concluída |
 | 2 | Servidores, convites, canais, cargos e permissões (UI de gestão) | 🟡 Banco pronto. UI: criar servidor, convidar, entrar por convite e sair já funcionam; faltam a gestão de canais e cargos e as configurações do servidor |
-| 3 | Mensagens em tempo real (anexos, reações, respostas, menções, fixadas, leitura) e DMs | 🟡 Banco, RLS e Realtime prontos; UI pendente |
+| 3 | Mensagens em tempo real (anexos, reações, respostas, menções, fixadas, leitura) e DMs | ✅ Concluída |
 | 4 | Amigos, bloqueios, notificações e perfis | 🟡 Banco pronto; UI pendente |
 | 5 | Moderação, denúncias, painel admin e descoberta | 🟡 Banco pronto; UI pendente |
-| 6 | Voz e vídeo (WebRTC), testes E2E e deploy | ⏳ Planejada |
+| 6 | Voz e vídeo (WebRTC), testes E2E e deploy | 🟡 Voz e vídeo funcionando (malha P2P, até 8 pessoas); TURN precisa ser configurado para redes restritivas; testes E2E pendentes |
 
 Telas de etapas futuras mostram um aviso claro. Nenhuma funcionalidade é simulada com dados falsos.
 
