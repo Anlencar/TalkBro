@@ -4,7 +4,7 @@ import { publicEnv } from "@/lib/env";
 
 /** Rotas acessíveis sem login. Todo o resto exige sessão. */
 const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/verify-email"];
-const PUBLIC_PREFIXES = ["/auth/", "/invite/"];
+const PUBLIC_PREFIXES = ["/auth/", "/invite/", "/api/webhooks/"];
 /** Páginas de autenticação: quem já está logado é enviado ao app. */
 const AUTH_PAGES = ["/login", "/register", "/forgot-password"];
 
