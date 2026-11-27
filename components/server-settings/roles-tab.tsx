@@ -50,7 +50,7 @@ export function RolesTab({ data }: { data: ServerSettingsData }) {
     const other = data.roles[idx - dir];
     if (!other || other.is_default) return;
     let a = other.position;
-    let b = r.position;
+    const b = r.position;
     if (a === b) a = dir === 1 ? b + 1 : Math.max(1, b - 1);
     void run("move", async () => {
       const r1 = await supabase.from("roles").update({ position: a }).eq("id", r.id);
