@@ -8,7 +8,7 @@ import { formatDateTime, formatTime } from "@/lib/chat/format";
 import { cn } from "@/lib/utils";
 import type { ChatAttachment, ChatMessage, ChatProfile, ChatReaction } from "@/types/chat";
 import { AttachmentView } from "./attachment-view";
-import { MessageContent } from "./message-content";
+import { InlineContent, MessageContent } from "./message-content";
 
 export interface MessageItemProps {
   message: ChatMessage;
@@ -129,7 +129,11 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
                 <span className="font-semibold text-fg/80">
                   {replyTo.author ? replyTo.author.display_name || replyTo.author.username : "usuário"}
                 </span>
-                <span className="truncate">{replyTo.message.content || "Anexo"}</span>
+                {replyTo.message.content ? (
+                  <InlineContent content={replyTo.message.content} nameOf={nameOf} />
+                ) : (
+                  <span className="truncate">Anexo</span>
+                )}
               </>
             ) : (
               <span className="italic">Mensagem original indisponível</span>

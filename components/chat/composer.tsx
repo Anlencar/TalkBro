@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Paperclip, Send, Smile, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { useToast } from "@/components/ui/toaster";
-import { TB_EMOJIS, tbEmojiSrc, UNICODE_EMOJIS } from "@/lib/chat/emojis";
+import { customEmojiSrc, TB_EMOJIS, tbEmojiSrc, UNICODE_EMOJIS, type ServerEmoji } from "@/lib/chat/emojis";
 import { ALLOWED_FILE_TYPES, checkFile, MAX_FILES_PER_MESSAGE, MAX_MESSAGE_LENGTH } from "@/lib/chat/format";
 import { cn } from "@/lib/utils";
 import type { ChatProfile } from "@/types/chat";
 
 interface ComposerProps {
+  serverEmojis?: ServerEmoji[];
   placeholder: string;
   disabledReason?: string;
   canAttach: boolean;
@@ -191,7 +192,30 @@ export function Composer(props: ComposerProps) {
       )}
 
       {emojiOpen && (
-        <div ref={emojiWrapRef} className="absolute bottom-full right-4 z-30 mb-2 w-80 rounded-3xl border border-line bg-surface p-3 shadow-2xl animate-slide-up">
+        <div
+          ref={emojiWrapRef}
+          className="absolute bottom-full right-4 z-30 mb-2 max-h-[22rem] w-80 overflow-y-auto rounded-3xl border border-line bg-surface p-3 shadow-2xl animate-slide-up"
+        >
+          {props.serverEmojis && props.serverEmojis.length > 0 && (
+            <>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-faint">Deste servidor</p>
+              <div className="mb-3 grid grid-cols-6 gap-1">
+                {props.serverEmojis.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => insertAtCursor(`:${e.name}:`)}
+                    title={`:${e.name}:`}
+                    aria-label={e.name}
+                    className="flex h-11 w-11 items-center justify-center rounded-xl transition hover:scale-110 hover:bg-surface-2"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- emoji do servidor (pode ser GIF) */}
+                    <img src={customEmojiSrc(e.id)} alt="" className="h-8 w-8 object-contain" loading="lazy" draggable={false} />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-faint">Pinguins do TalkBro</p>
           <div className="grid grid-cols-6 gap-1">
             {TB_EMOJIS.map((e) => (
@@ -204,7 +228,7 @@ export function Composer(props: ComposerProps) {
                 className="flex h-11 w-11 items-center justify-center rounded-xl transition hover:scale-110 hover:bg-surface-2"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- emoji local */}
-                <img src={tbEmojiSrc(e.code)} alt="" className="h-9 w-9" draggable={false} />
+                <img src={tbEmojiSrc(e.code)} alt="" className="h-9 w-9" loading="lazy" draggable={false} />
               </button>
             ))}
           </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import { memo } from "react";
-import { tbEmojiSrc } from "@/lib/chat/emojis";
 import { tokenize } from "@/lib/chat/format";
 import { cn } from "@/lib/utils";
 
@@ -32,11 +31,12 @@ export const MessageContent = memo(function MessageContent({ content, meId, name
             // eslint-disable-next-line @next/next/no-img-element -- emoji pequeno e local
             <img
               key={i}
-              src={tbEmojiSrc(t.code)}
+              src={t.src}
               alt={`:${t.code}:`}
               title={`:${t.code}:`}
               className={cn("inline-block align-middle", jumbo ? "h-14 w-14" : "mx-0.5 h-6 w-6")}
               draggable={false}
+              loading="lazy"
             />
           );
         if (t.type === "link")
@@ -67,3 +67,24 @@ export const MessageContent = memo(function MessageContent({ content, meId, name
     </p>
   );
 });
+
+/**
+ * Versão de uma linha (prévia da resposta): emojis pequenos, menções com
+ * nome, sem links clicáveis.
+ */
+export function InlineContent({ content, nameOf }: { content: string; nameOf: (id: string) => string | undefined }) {
+  const tokens = tokenize(content.replace(/\s+/g, " "));
+  return (
+    <span className="truncate">
+      {tokens.map((t, i) => {
+        if (t.type === "emoji")
+          return (
+            // eslint-disable-next-line @next/next/no-img-element -- emoji pequeno
+            <img key={i} src={t.src} alt={`:${t.code}:`} className="mx-px inline-block h-4 w-4 align-[-3px]" draggable={false} />
+          );
+        if (t.type === "mention") return <span key={i}>@{nameOf(t.userId) ?? "usuário"}</span>;
+        return <span key={i}>{t.value}</span>;
+      })}
+    </span>
+  );
+}

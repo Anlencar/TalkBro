@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toaster";
 import { useChat } from "@/hooks/use-chat";
+import { encodeServerEmojis, type ServerEmoji } from "@/lib/chat/emojis";
 import { encodeMentions, formatDay, isGrouped } from "@/lib/chat/format";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { ChatInitialData, ChatMessage, ChatPermissions, ChatProfile, ChatScope } from "@/types/chat";
@@ -14,6 +15,8 @@ import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 
 interface ChatViewProps {
+  /** Emojis personalizados do servidor (vazio em DMs) */
+  serverEmojis?: ServerEmoji[];
   scope: ChatScope;
   initial: ChatInitialData;
   me: ChatProfile;
@@ -23,7 +26,7 @@ interface ChatViewProps {
   welcome: { title: string; description: string };
 }
 
-export function ChatView({ scope, initial, me, members, permissions, placeholder, welcome }: ChatViewProps) {
+export function ChatView({ scope, initial, me, members, permissions, placeholder, welcome, serverEmojis = [] }: ChatViewProps) {
   const toast = useToast();
   const meName = me.display_name || me.username;
   const chat = useChat(scope, initial, { id: me.id, name: meName });
@@ -188,7 +191,7 @@ export function ChatView({ scope, initial, me, members, permissions, placeholder
   );
 
   const handleSend = (text: string, files: File[]) => {
-    chat.send(encodeMentions(text, mentionables), replyTo?.id ?? null, files);
+    chat.send(encodeServerEmojis(encodeMentions(text, mentionables), serverEmojis), replyTo?.id ?? null, files);
     setReplyTo(null);
     atBottom.current = true;
   };
@@ -277,7 +280,7 @@ export function ChatView({ scope, initial, me, members, permissions, placeholder
                 onEditStart={() => setEditingId(m.id)}
                 onEditCancel={() => setEditingId(null)}
                 onEditSave={async (content) => {
-                  const err = await chat.edit(m.id, encodeMentions(content, mentionables));
+                  const err = await chat.edit(m.id, encodeServerEmojis(encodeMentions(content, mentionables), serverEmojis));
                   if (!err) setEditingId(null);
                   return err;
                 }}
@@ -314,6 +317,7 @@ export function ChatView({ scope, initial, me, members, permissions, placeholder
       </div>
 
       <Composer
+        serverEmojis={serverEmojis}
         placeholder={placeholder}
         disabledReason={permissions.canSend ? undefined : permissions.sendBlockedReason}
         canAttach={permissions.canAttach}
