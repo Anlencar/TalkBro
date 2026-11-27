@@ -13,6 +13,8 @@ interface TwoPaneProps {
   header: ReactNode;
   /** Painel da direita (membros) — só em telas largas */
   aside?: ReactNode;
+  /** O conteúdo controla a própria rolagem (ex.: chat) */
+  fill?: boolean;
   children: ReactNode;
 }
 
@@ -21,7 +23,7 @@ interface TwoPaneProps {
  * No celular a barra lateral vira uma gaveta que inclui a lista de servidores,
  * em vez de simplesmente encolher a interface de desktop.
  */
-export function TwoPane({ sidebar, header, aside, children }: TwoPaneProps) {
+export function TwoPane({ sidebar, header, aside, fill, children }: TwoPaneProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
 
@@ -83,7 +85,7 @@ export function TwoPane({ sidebar, header, aside, children }: TwoPaneProps) {
           <div className="flex min-w-0 flex-1 items-center gap-2">{header}</div>
         </header>
         <div className="flex min-h-0 flex-1">
-          <div className="min-w-0 flex-1 overflow-y-auto">{children}</div>
+          <div className={cn("min-w-0 flex-1", fill ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>{children}</div>
           {aside && <aside className="hidden w-60 shrink-0 overflow-y-auto border-l border-line bg-surface xl:block">{aside}</aside>}
         </div>
       </section>
