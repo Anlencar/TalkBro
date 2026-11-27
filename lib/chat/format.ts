@@ -1,4 +1,4 @@
-import { isTbEmojiCode } from "./emojis";
+import { customEmojiSrc, isTbEmojiCode, tbEmojiSrc } from "./emojis";
 
 /**
  * Utilitários puros do chat (sem React) — testáveis com Vitest.
@@ -75,18 +75,20 @@ export type Token =
   | { type: "text"; value: string }
   | { type: "mention"; userId: string }
   | { type: "link"; href: string; value: string }
-  | { type: "emoji"; code: string };
+  | { type: "emoji"; code: string; src: string };
 
 /** Quebra o texto em pedaços seguros para renderizar (nunca como HTML). */
 export function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
-  const re = new RegExp(`<@(${UUID})>|(https?:\\/\\/[^\\s<>"']+)|:(tb_[a-z_]+):`, "g");
+  const re = new RegExp(`<@(${UUID})>|(https?:\\/\\/[^\\s<>"']+)|:(tb_[a-z_]+):|<:([a-zA-Z0-9_]{2,32}):(${UUID})>`, "g");
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     if (m.index > last) tokens.push({ type: "text", value: text.slice(last, m.index) });
-    if (m[3]) {
-      if (isTbEmojiCode(m[3])) tokens.push({ type: "emoji", code: m[3] });
+    if (m[4] && m[5]) {
+      tokens.push({ type: "emoji", code: m[4], src: customEmojiSrc(m[5]) });
+    } else if (m[3]) {
+      if (isTbEmojiCode(m[3])) tokens.push({ type: "emoji", code: m[3], src: tbEmojiSrc(m[3]) });
       else tokens.push({ type: "text", value: m[0] });
     } else if (m[1]) {
       tokens.push({ type: "mention", userId: m[1] });
