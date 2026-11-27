@@ -6,7 +6,7 @@ import type { Permission } from "@/lib/permissions";
 import type { Channel, Profile, Server } from "@/types/models";
 
 const PROFILE_COLUMNS =
-  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, created_at";
+  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, pronouns, created_at";
 
 export const getProfile = cache(async (userId: string): Promise<Profile | null> => {
   const supabase = await createSupabaseServerClient();
@@ -58,14 +58,19 @@ export const getMyServerPermissions = cache(async (serverId: string): Promise<Pe
 export interface MemberListItem {
   user_id: string;
   nickname: string | null;
-  profile: Pick<Profile, "id" | "username" | "display_name" | "avatar_url" | "presence" | "custom_status">;
+  profile: Pick<
+    Profile,
+    "id" | "username" | "display_name" | "avatar_url" | "presence" | "custom_status" | "banner_url" | "bio" | "accent_color" | "pronouns"
+  >;
 }
 
 export const getServerMembers = cache(async (serverId: string, limit = 100): Promise<MemberListItem[]> => {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("server_members")
-    .select("user_id, nickname, profile:profiles(id, username, display_name, avatar_url, presence, custom_status)")
+    .select(
+      "user_id, nickname, profile:profiles(id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns)",
+    )
     .eq("server_id", serverId)
     .order("joined_at", { ascending: true })
     .limit(limit);
