@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Compass, Search, Users } from "lucide-react";
+import { Compass, Rocket, Search, Users } from "lucide-react";
 import { JoinButton } from "@/components/discover/join-button";
 import { HomeSidebar } from "@/components/home/home-sidebar";
 import { TwoPane } from "@/components/layout/two-pane";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createSupabaseServerClient, getCurrentUser } from "@/lib/supabase/server";
+import { boostLevel } from "@/lib/shop";
 import { initials } from "@/lib/utils";
 import { getMyServers } from "@/services/queries";
 
@@ -16,18 +17,11 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const user = (await getCurrentUser())!;
   const supabase = await createSupabaseServerClient();
 
-  let req = supabase
-    .from("servers")
-    .select("id, name, description, icon_url, banner_url, member_count")
-    .eq("is_public", true)
-    .order("member_count", { ascending: false })
-    .limit(48);
-  if (query) {
-    // Remove caracteres que têm significado no filtro do PostgREST / ILIKE
-    const safe = query.replace(/[%_\\,()*.:"]/g, " ").trim();
-    req = req.or(`name.ilike.%${safe}%,description.ilike.%${safe}%`);
-  }
-  const [{ data }, mine] = await Promise.all([req, getMyServers(user.id)]);
+  // Busca por texto simples no banco (sem padrões); impulsionados aparecem primeiro
+  const [{ data }, mine] = await Promise.all([
+    supabase.rpc("discover_servers", { p_query: query || null }),
+    getMyServers(user.id),
+  ]);
   const mineIds = new Set(mine.map((s) => s.id));
   const servers = (data ?? []) as {
     id: string;
@@ -36,6 +30,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
     icon_url: string | null;
     banner_url: string | null;
     member_count: number;
+    boost_count: number;
   }[];
 
   return (
@@ -79,6 +74,11 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
                 <div className="relative h-24 bg-gradient-to-br from-accent/60 to-accent-strong/10">
                   {/* eslint-disable-next-line @next/next/no-img-element -- banner pode ser GIF */}
                   {s.banner_url && <img src={s.banner_url} alt="" className="h-full w-full object-cover" />}
+                  {boostLevel(s.boost_count) > 0 && (
+                    <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-fuchsia-300 backdrop-blur">
+                      <Rocket className="h-3 w-3" /> Nível {boostLevel(s.boost_count)}
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col px-4 pb-4">
                   <span className="-mt-8 flex h-16 w-16 items-center justify-center overflow-hidden rounded-[22px] border-4 border-surface bg-surface-2 font-bold">
