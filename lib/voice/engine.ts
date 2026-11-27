@@ -10,7 +10,8 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
  * barra lateral mostrar os participantes mesmo de quem não entrou.
  *
  * - Sinalização WebRTC e presença: tópico privado voice:{channelId} no
- *   Supabase Realtime (autorizado no banco por connect_voice).
+ *   Supabase Realtime (autorizado no banco por connect_voice). Chamadas em
+ *   conversa privada usam o id "dm:{conversationId}" → tópico dmcall:{id}.
  * - Topologia: malha P2P com "perfect negotiation".
  */
 
@@ -24,6 +25,8 @@ export interface Participant {
   avatarUrl: string | null;
   muted: boolean;
   video: boolean;
+  /** Está transmitindo a tela (em vez da câmera) */
+  screen: boolean;
 }
 
 export interface RemotePeer extends Participant {
@@ -42,6 +45,7 @@ export interface RoomSnapshot {
   muted: boolean;
   deafened: boolean;
   videoOn: boolean;
+  screenOn: boolean;
   canSpeak: boolean;
   allowVideo: boolean;
   localStream: MediaStream | null;
@@ -49,6 +53,8 @@ export interface RoomSnapshot {
   speaking: Record<string, boolean>;
   volumes: Record<string, number>;
   hasTurn: boolean;
+  audioKbps: number;
+  href: string;
 }
 
 export interface VoiceSnapshot {
@@ -63,6 +69,7 @@ type PresenceMeta = {
   avatarUrl: string | null;
   muted: boolean;
   video: boolean;
+  screen?: boolean;
 };
 
 interface Signal {
@@ -89,6 +96,11 @@ interface Topic {
 }
 
 export const MAX_MESH_PARTICIPANTS = 8;
+
+/** Nome do tópico do Realtime para uma sala (canal de voz ou chamada na DM). */
+export function voiceTopic(roomId: string) {
+  return roomId.startsWith("dm:") ? `dmcall:${roomId.slice(3)}` : `voice:${roomId}`;
+}
 
 export class VoiceEngine {
   private topics = new Map<string, Topic>();
@@ -161,7 +173,7 @@ export class VoiceEngine {
   watch(channelId: string): () => void {
     let topic = this.topics.get(channelId);
     if (!topic) {
-      const channel = this.supabase.channel(`voice:${channelId}`, {
+      const channel = this.supabase.channel(voiceTopic(channelId), {
         config: { private: true, broadcast: { self: false }, presence: { key: crypto.randomUUID() } },
       });
       topic = { channel, refs: 0, subscribed: false };
@@ -210,7 +222,15 @@ export class VoiceEngine {
       for (const m of metas) {
         const sid = (m as unknown as { sessionId?: string }).sessionId;
         if (!sid) continue;
-        list.push({ sessionId: sid, userId: m.userId, name: m.name, avatarUrl: m.avatarUrl, muted: m.muted, video: m.video });
+        list.push({
+          sessionId: sid,
+          userId: m.userId,
+          name: m.name,
+          avatarUrl: m.avatarUrl,
+          muted: m.muted,
+          video: m.video,
+          screen: !!m.screen,
+        });
       }
     }
     this.presence[channelId] = list;
@@ -230,7 +250,18 @@ export class VoiceEngine {
   // ---------------------------------------------------------------
   // Entrar / sair
   // ---------------------------------------------------------------
-  async join(opts: { channelId: string; channelName: string; serverId: string; canSpeak: boolean; allowVideo: boolean }) {
+  async join(opts: {
+    channelId: string;
+    channelName: string;
+    /** Servidor do canal; vazio em chamadas de DM */
+    serverId: string;
+    canSpeak: boolean;
+    allowVideo: boolean;
+    /** Qualidade do áudio em kbps (sobe com os impulsos do servidor) */
+    audioKbps?: number;
+    /** Página para onde o painel "Voz conectada" leva */
+    href?: string;
+  }) {
     if (this.room?.channelId === opts.channelId) return;
     if (this.room) await this.leave();
 
@@ -246,11 +277,14 @@ export class VoiceEngine {
       muted: !opts.canSpeak,
       deafened: false,
       videoOn: false,
+      screenOn: false,
       canSpeak: opts.canSpeak,
       allowVideo: opts.allowVideo,
       speaking: {},
       volumes: {},
       hasTurn: true,
+      audioKbps: opts.audioKbps ?? 64,
+      href: opts.href ?? (opts.serverId ? `/servers/${opts.serverId}/channels/${opts.channelId}` : "/home"),
     };
     this.releaseRoomWatch = release;
     this.emit();
@@ -334,7 +368,8 @@ export class VoiceEngine {
       name: this.me.name,
       avatarUrl: this.me.avatarUrl,
       muted: this.room.muted || this.room.deafened,
-      video: this.room.videoOn,
+      video: this.room.videoOn || this.room.screenOn,
+      screen: this.room.screenOn,
     });
   }
 
@@ -376,39 +411,65 @@ export class VoiceEngine {
     this.emit();
   }
 
-  async toggleVideo() {
+  toggleVideo() {
+    return this.setVideoSource(this.room?.videoOn ? null : "camera");
+  }
+
+  toggleScreen() {
+    return this.setVideoSource(this.room?.screenOn ? null : "screen");
+  }
+
+  /** Troca o vídeo enviado: câmera, tela ou nada. Só existe uma trilha de vídeo por vez. */
+  private async setVideoSource(source: "camera" | "screen" | null) {
     if (!this.room || !this.room.allowVideo || !this.local) return;
-    const local = this.local;
-    if (this.room.videoOn) {
-      local.getVideoTracks().forEach((t) => {
-        t.stop();
-        local.removeTrack(t);
-      });
-      for (const { pc } of this.peers.values()) {
-        for (const s of pc.getSenders()) if (isVideoSender(pc, s)) await s.replaceTrack(null);
-      }
-      this.room.videoOn = false;
-    } else {
-      let cam: MediaStream;
+    let track: MediaStreamTrack | null = null;
+    if (source) {
       try {
-        cam = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } },
-        });
-      } catch {
-        this.error = "Não foi possível acessar a câmera. Verifique a permissão do navegador.";
-        this.emit();
+        const media =
+          source === "camera"
+            ? await navigator.mediaDevices.getUserMedia({
+                video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } },
+              })
+            : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
+        track = media.getVideoTracks()[0] ?? null;
+      } catch (e) {
+        // Cancelar a escolha da tela não é erro
+        if ((e as DOMException)?.name !== "NotAllowedError" || source === "camera") {
+          this.error =
+            source === "camera"
+              ? "Não foi possível acessar a câmera. Verifique a permissão do navegador."
+              : "Não foi possível compartilhar a tela neste navegador.";
+          this.emit();
+        }
         return;
       }
-      const track = cam.getVideoTracks()[0];
-      if (!track || !this.room) return;
-      local.addTrack(track);
-      for (const { pc } of this.peers.values()) {
-        const sender = pc.getSenders().find((s) => isVideoSender(pc, s));
-        if (sender) await sender.replaceTrack(track);
-        else pc.addTrack(track, local);
+      if (!track || !this.room) {
+        track?.stop();
+        return;
       }
-      this.room.videoOn = true;
+      if (source === "screen") {
+        track.contentHint = "detail";
+        // Parou pelo botão do navegador ("Parar de compartilhar")
+        track.onended = () => {
+          if (this.room?.screenOn) void this.setVideoSource(null);
+        };
+      }
     }
+
+    const local = this.local;
+    local.getVideoTracks().forEach((t) => {
+      t.onended = null;
+      t.stop();
+      local.removeTrack(t);
+    });
+    if (track) local.addTrack(track);
+    for (const { pc } of this.peers.values()) {
+      const sender = pc.getSenders().find((s) => isVideoSender(pc, s));
+      if (sender) await sender.replaceTrack(track);
+      else if (track) pc.addTrack(track, local);
+    }
+    this.room.videoOn = source === "camera";
+    this.room.screenOn = source === "screen";
     this.local = new MediaStream(local.getTracks());
     await this.track();
     this.emit();
@@ -448,7 +509,10 @@ export class VoiceEngine {
     this.peers.set(sid, entry);
 
     const local = this.local;
-    local?.getTracks().forEach((t) => pc.addTrack(t, local));
+    local?.getTracks().forEach((t) => {
+      const sender = pc.addTrack(t, local);
+      if (t.kind === "audio") void limitBitrate(sender, room.audioKbps);
+    });
 
     pc.onnegotiationneeded = async () => {
       try {
@@ -539,21 +603,26 @@ export class VoiceEngine {
     void this.audioCtx.resume().catch(() => undefined);
     this.refreshAnalysers();
     const buf = new Uint8Array(512);
+    // Guarda o último instante com voz de cada um: o anel só apaga depois
+    // de ~500 ms de silêncio, então não fica piscando entre as sílabas.
+    const lastLoud = new Map<string, number>();
     this.speakTimer = setInterval(() => {
       if (!this.room) return;
+      const now = performance.now();
       const next: Record<string, boolean> = {};
       for (const [key, { an }] of this.analysers) {
         an.getByteTimeDomainData(buf);
         let sum = 0;
         for (const v of buf) sum += (v - 128) * (v - 128);
-        next[key] = Math.sqrt(sum / buf.length) > 6;
+        if (Math.sqrt(sum / buf.length) > 5) lastLoud.set(key, now);
+        next[key] = now - (lastLoud.get(key) ?? -Infinity) < 500;
       }
       if (this.room.muted || this.room.deafened) next.me = false;
       if (!shallowEqual(this.room.speaking, next)) {
         this.room.speaking = next;
         this.emit();
       }
-    }, 150);
+    }, 100);
   }
 
   private refreshAnalysers() {
@@ -587,6 +656,17 @@ export class VoiceEngine {
       this.topics.delete(id);
     }
     this.listeners.clear();
+  }
+}
+
+async function limitBitrate(sender: RTCRtpSender, kbps: number) {
+  try {
+    const params = sender.getParameters();
+    params.encodings = params.encodings?.length ? params.encodings : [{}];
+    params.encodings[0]!.maxBitrate = kbps * 1000;
+    await sender.setParameters(params);
+  } catch {
+    /* nem todo navegador permite antes da negociação */
   }
 }
 
