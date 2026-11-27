@@ -17,11 +17,15 @@ export function ChannelLink({ serverId, channel, unread = false }: { serverId: s
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] transition",
-        active ? "bg-surface-3 text-fg" : unread ? "font-semibold text-fg hover:bg-surface-2" : "text-muted hover:bg-surface-2 hover:text-fg",
+        "group relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[15px] transition",
+        active
+          ? "bg-accent/15 font-semibold text-fg"
+          : unread
+            ? "font-semibold text-fg hover:bg-surface-2"
+            : "text-muted hover:bg-surface-2 hover:text-fg",
       )}
     >
-      {unread && !active && <span className="-ml-3.5 mr-0.5 h-2 w-1 rounded-r-full bg-fg" aria-label="Mensagens não lidas" />}
+      {unread && !active && <span className="absolute right-2.5 h-2 w-2 rounded-full bg-accent" aria-label="Mensagens não lidas" />}
       <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-accent" : "text-faint")} aria-hidden />
       <span className="truncate">{channel.name}</span>
       {channel.is_private && <Lock className="ml-auto h-3.5 w-3.5 text-faint" aria-label="Canal privado" />}

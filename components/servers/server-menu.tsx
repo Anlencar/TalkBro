@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ChevronDown, DoorOpen, UserPlus } from "lucide-react";
+import { ChevronDown, DoorOpen, PlusCircle, Settings, UserPlus } from "lucide-react";
 import { leaveServerAction } from "@/app/actions/servers";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -12,11 +13,14 @@ import { InviteModal } from "./invite-modal";
 interface Props {
   serverId: string;
   serverName: string;
+  bannerUrl: string | null;
   canInvite: boolean;
+  canSettings: boolean;
+  canManageChannels: boolean;
   isOwner: boolean;
 }
 
-export function ServerMenu({ serverId, serverName, canInvite, isOwner }: Props) {
+export function ServerMenu({ serverId, serverName, bannerUrl, canInvite, canSettings, canManageChannels, isOwner }: Props) {
   const [open, setOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -47,23 +51,34 @@ export function ServerMenu({ serverId, serverName, canInvite, isOwner }: Props) 
       router.refresh();
     });
 
-  const hasItems = canInvite || !isOwner;
+  const hasItems = canInvite || canSettings || canManageChannels || !isOwner;
 
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
         onClick={() => hasItems && setOpen((o) => !o)}
-        className="flex h-12 w-full items-center justify-between gap-2 border-b border-line px-4 text-left font-semibold transition hover:bg-surface-2"
+        className="relative block w-full overflow-hidden text-left"
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span className="truncate">{serverName}</span>
-        {hasItems && <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />}
+        {bannerUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- banner pode ser GIF animado
+          <img src={bannerUrl} alt="" className="h-24 w-full object-cover" />
+        ) : (
+          <div className="h-14 w-full bg-gradient-to-br from-accent/50 via-accent-strong/20 to-transparent" />
+        )}
+        <span className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
+        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-4 pb-2.5">
+          <span className="truncate font-display text-lg font-extrabold drop-shadow">{serverName}</span>
+          {hasItems && (
+            <ChevronDown className={`h-5 w-5 shrink-0 rounded-full bg-surface/70 p-0.5 transition-transform ${open ? "rotate-180" : ""}`} />
+          )}
+        </span>
       </button>
 
       {open && (
-        <div role="menu" className="absolute left-2 right-2 top-14 z-30 rounded-xl border border-line bg-surface p-1.5 shadow-2xl animate-slide-up">
+        <div role="menu" className="absolute left-2 right-2 top-full z-30 mt-1 rounded-2xl border border-line bg-surface p-1.5 shadow-2xl animate-slide-up">
           {canInvite && (
             <button
               role="menuitem"
@@ -75,6 +90,26 @@ export function ServerMenu({ serverId, serverName, canInvite, isOwner }: Props) 
             >
               Convidar pessoas <UserPlus className="h-4 w-4" />
             </button>
+          )}
+          {canSettings && (
+            <Link
+              role="menuitem"
+              href={`/servers/${serverId}/settings`}
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm text-fg hover:bg-surface-2"
+            >
+              Configurações do servidor <Settings className="h-4 w-4" />
+            </Link>
+          )}
+          {canManageChannels && (
+            <Link
+              role="menuitem"
+              href={`/servers/${serverId}/settings?tab=channels`}
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm text-fg hover:bg-surface-2"
+            >
+              Criar canal <PlusCircle className="h-4 w-4" />
+            </Link>
           )}
           {!isOwner && (
             <button

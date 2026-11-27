@@ -23,6 +23,10 @@ export async function MemberList({ serverId }: { serverId: string }) {
             avatarUrl={m.profile.avatar_url}
             presence={m.profile.presence === "invisible" ? "offline" : m.profile.presence}
             customStatus={m.profile.custom_status}
+            bannerUrl={m.profile.banner_url}
+            bio={m.profile.bio}
+            accentColor={m.profile.accent_color}
+            pronouns={m.profile.pronouns ?? null}
             isOwner={server?.owner_id === m.user_id}
           />
         ))}

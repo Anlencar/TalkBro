@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Crown, MessageCircle } from "lucide-react";
 import { openDmAction } from "@/app/actions/dm";
 import { useShell } from "@/components/layout/app-shell";
-import { Avatar, PRESENCE_LABEL } from "@/components/ui/avatar";
+import { ProfileCard } from "@/components/profile/profile-card";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toaster";
 import type { PresenceStatus } from "@/types/models";
@@ -17,6 +18,10 @@ interface Props {
   avatarUrl: string | null;
   presence: PresenceStatus | "offline";
   customStatus: string | null;
+  bannerUrl: string | null;
+  bio: string | null;
+  accentColor: string | null;
+  pronouns: string | null;
   isOwner: boolean;
 }
 
@@ -69,26 +74,26 @@ export function MemberItem(p: Props) {
       </button>
 
       {open && (
-        <div
-          role="dialog"
-          aria-label={`Perfil de ${p.name}`}
-          className="absolute right-full top-0 z-40 mr-2 w-64 overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl animate-fade-in"
-        >
-          <div className="h-14 bg-gradient-to-br from-accent/70 to-accent-strong/20" />
-          <div className="px-4 pb-4">
-            <Avatar src={p.avatarUrl} alt="" size={64} presence={p.presence} className="-mt-8 rounded-full ring-4 ring-surface" />
-            <p className="mt-2 font-display text-lg font-bold leading-tight">{p.name}</p>
-            <p className="text-sm text-muted">@{p.username}</p>
-            <p className="mt-1 text-xs text-faint">
-              {p.presence === "offline" ? "Offline" : PRESENCE_LABEL[p.presence]}
-              {p.customStatus ? ` • ${p.customStatus}` : ""}
-            </p>
+        <div role="dialog" aria-label={`Perfil de ${p.name}`} className="absolute right-full top-0 z-40 mr-2 w-72 shadow-2xl animate-fade-in">
+          <ProfileCard
+            p={{
+              name: p.name,
+              username: p.username,
+              avatarUrl: p.avatarUrl,
+              bannerUrl: p.bannerUrl,
+              accentColor: p.accentColor,
+              bio: p.bio,
+              pronouns: p.pronouns,
+              customStatus: p.customStatus,
+              presence: p.presence,
+            }}
+          >
             {!isMe && (
-              <Button className="mt-3 w-full" size="sm" onClick={message} loading={pending}>
+              <Button className="mt-4 w-full" size="sm" onClick={message} loading={pending}>
                 <MessageCircle className="h-4 w-4" /> Enviar mensagem
               </Button>
             )}
-          </div>
+          </ProfileCard>
         </div>
       )}
     </li>
