@@ -15,6 +15,10 @@ export interface Profile {
   custom_status: string | null;
   presence: PresenceStatus;
   pronouns?: string | null;
+  avatar_decoration?: string | null;
+  profile_effect?: string | null;
+  name_style?: string | null;
+  premium_until?: string | null;
   created_at: string;
 }
 
