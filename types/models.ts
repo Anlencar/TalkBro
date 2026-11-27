@@ -14,6 +14,7 @@ export interface Profile {
   bio: string | null;
   custom_status: string | null;
   presence: PresenceStatus;
+  pronouns?: string | null;
   created_at: string;
 }
 
