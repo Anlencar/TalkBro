@@ -27,6 +27,10 @@ export async function MemberList({ serverId }: { serverId: string }) {
             bio={m.profile.bio}
             accentColor={m.profile.accent_color}
             pronouns={m.profile.pronouns ?? null}
+            decoration={m.profile.avatar_decoration}
+            effect={m.profile.profile_effect}
+            nameStyle={m.profile.name_style}
+            premiumUntil={m.profile.premium_until}
             isOwner={server?.owner_id === m.user_id}
           />
         ))}

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ChevronDown, DoorOpen, PlusCircle, Settings, UserPlus } from "lucide-react";
+import { ChevronDown, DoorOpen, PlusCircle, Rocket, Settings, UserPlus } from "lucide-react";
 import { leaveServerAction } from "@/app/actions/servers";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toaster";
+import { BoostPanel } from "./boost-panel";
 import { InviteModal } from "./invite-modal";
 
 interface Props {
@@ -18,12 +19,23 @@ interface Props {
   canSettings: boolean;
   canManageChannels: boolean;
   isOwner: boolean;
+  boostLevel?: number;
 }
 
-export function ServerMenu({ serverId, serverName, bannerUrl, canInvite, canSettings, canManageChannels, isOwner }: Props) {
+export function ServerMenu({
+  serverId,
+  serverName,
+  bannerUrl,
+  canInvite,
+  canSettings,
+  canManageChannels,
+  isOwner,
+  boostLevel = 0,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [boostOpen, setBoostOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -51,7 +63,7 @@ export function ServerMenu({ serverId, serverName, bannerUrl, canInvite, canSett
       router.refresh();
     });
 
-  const hasItems = canInvite || canSettings || canManageChannels || !isOwner;
+  const hasItems = true;
 
   return (
     <div ref={ref} className="relative">
@@ -70,7 +82,19 @@ export function ServerMenu({ serverId, serverName, bannerUrl, canInvite, canSett
         )}
         <span className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
         <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-4 pb-2.5">
-          <span className="truncate font-display text-lg font-extrabold drop-shadow">{serverName}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            {boostLevel > 0 && (
+              <span
+                title={`Nível ${boostLevel} de impulso`}
+                className={`flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  boostLevel === 3 ? "bg-amber-400 text-amber-950" : "bg-fuchsia-500/80 text-white"
+                }`}
+              >
+                <Rocket className="h-3 w-3" /> {boostLevel}
+              </span>
+            )}
+            <span className="truncate font-display text-lg font-extrabold drop-shadow">{serverName}</span>
+          </span>
           {hasItems && (
             <ChevronDown className={`h-5 w-5 shrink-0 rounded-full bg-surface/70 p-0.5 transition-transform ${open ? "rotate-180" : ""}`} />
           )}
@@ -91,6 +115,16 @@ export function ServerMenu({ serverId, serverName, bannerUrl, canInvite, canSett
               Convidar pessoas <UserPlus className="h-4 w-4" />
             </button>
           )}
+          <button
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setBoostOpen(true);
+            }}
+            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm text-fuchsia-400 hover:bg-fuchsia-500 hover:text-white"
+          >
+            Impulsionar servidor <Rocket className="h-4 w-4" />
+          </button>
           {canSettings && (
             <Link
               role="menuitem"
@@ -129,6 +163,10 @@ export function ServerMenu({ serverId, serverName, bannerUrl, canInvite, canSett
       {canInvite && (
         <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} serverId={serverId} serverName={serverName} />
       )}
+
+      <Modal open={boostOpen} onClose={() => setBoostOpen(false)} title="Impulsionar servidor" className="max-h-[90dvh] max-w-3xl overflow-y-auto">
+        {boostOpen && <BoostPanel serverId={serverId} serverName={serverName} />}
+      </Modal>
 
       <Modal
         open={leaveOpen}

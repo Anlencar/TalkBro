@@ -2,7 +2,8 @@ import { hasPermission } from "@/lib/permissions";
 import { canOpenServerSettings } from "@/lib/server-settings-tabs";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { getUnreadChannelIds } from "@/services/chat-queries";
-import { getMyServerPermissions, getServer, getServerChannels } from "@/services/queries";
+import { boostLevel } from "@/lib/shop";
+import { getMyServerPermissions, getServer, getServerBoostCount, getServerChannels } from "@/services/queries";
 import type { Channel } from "@/types/models";
 import { VoiceParticipants, VoiceWatch } from "@/components/voice/voice-participants";
 import { ChannelLink } from "./channel-link";
@@ -18,11 +19,12 @@ function groupByCategory(channels: Channel[]) {
 }
 
 export async function ServerSidebar({ serverId }: { serverId: string }) {
-  const [user, server, channels, perms] = await Promise.all([
+  const [user, server, channels, perms, boosts] = await Promise.all([
     getCurrentUser(),
     getServer(serverId),
     getServerChannels(serverId),
     getMyServerPermissions(serverId),
+    getServerBoostCount(serverId),
   ]);
   if (!server) return null;
   const unread = user ? await getUnreadChannelIds(channels.filter((c) => c.type === "text"), user.id) : new Set<string>();
@@ -37,6 +39,7 @@ export async function ServerSidebar({ serverId }: { serverId: string }) {
         canSettings={canOpenServerSettings(perms)}
         canManageChannels={hasPermission(perms, "manage_channels")}
         isOwner={server.owner_id === user?.id}
+        boostLevel={boostLevel(boosts)}
       />
       <VoiceWatch channelIds={channels.filter((c) => c.type !== "text").map((c) => c.id)} />
       <nav aria-label="Canais" className="space-y-4 p-2 pt-3">
