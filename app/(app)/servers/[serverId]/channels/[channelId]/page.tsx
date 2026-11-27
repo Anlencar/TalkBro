@@ -6,6 +6,7 @@ import { TwoPane } from "@/components/layout/two-pane";
 import { MemberList } from "@/components/servers/member-list";
 import { ServerSidebar } from "@/components/servers/server-sidebar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { VoiceRoom } from "@/components/voice/voice-room";
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { hasPermission, type Permission } from "@/lib/permissions";
 import { createSupabaseServerClient, getCurrentUser } from "@/lib/supabase/server";
@@ -47,14 +48,34 @@ export default async function ChannelPage({ params }: { params: Params }) {
   );
 
   if (channel.type !== "text") {
-    // Voz e vídeo entram numa etapa dedicada (WebRTC). Nada é simulado.
+    const voiceUser = (await getCurrentUser())!;
+    const vSupabase = await createSupabaseServerClient();
+    const [vProfile, vPerms] = await Promise.all([
+      getProfile(voiceUser.id),
+      vSupabase.rpc("channel_permissions", { p_channel: channel.id }),
+    ]);
+    if (!vProfile) notFound();
+    const perms = (vPerms.data ?? []) as Permission[];
+
     return (
-      <TwoPane sidebar={<ServerSidebar serverId={serverId} />} aside={<MemberList serverId={serverId} />} header={header}>
-        <EmptyState
-          className="min-h-full"
-          title={channel.name}
-          description="As chamadas de voz e vídeo entram em uma etapa dedicada, com WebRTC e servidores STUN/TURN."
-        />
+      <TwoPane sidebar={<ServerSidebar serverId={serverId} />} aside={<MemberList serverId={serverId} />} header={header} fill>
+        {hasPermission(perms, "connect_voice") ? (
+          <VoiceRoom
+            key={channel.id}
+            channelId={channel.id}
+            channelName={channel.name}
+            type={channel.type}
+            me={{ id: vProfile.id, name: vProfile.display_name || vProfile.username, avatarUrl: vProfile.avatar_url }}
+            canSpeak={hasPermission(perms, "speak")}
+            canVideo={hasPermission(perms, "video")}
+          />
+        ) : (
+          <EmptyState
+            className="min-h-full"
+            title="Sem acesso à sala"
+            description="Você não tem permissão para conectar neste canal de voz."
+          />
+        )}
       </TwoPane>
     );
   }
