@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TwoPane } from "@/components/layout/two-pane";
-import { CHANNEL_ICONS } from "@/components/servers/channel-link";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { MemberList } from "@/components/servers/member-list";
 import { ServerSidebar } from "@/components/servers/server-sidebar";
 import { EmptyState } from "@/components/ui/empty-state";
