@@ -1,3 +1,5 @@
+import { isTbEmojiCode } from "./emojis";
+
 /**
  * Utilitários puros do chat (sem React) — testáveis com Vitest.
  */
@@ -21,7 +23,7 @@ export const ALLOWED_FILE_TYPES = [
   "application/zip",
 ] as const;
 
-export const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉", "👀"] as const;
+export const QUICK_REACTIONS = [":tb_rindo:", ":tb_apaixonado:", ":tb_estiloso:", ":tb_chorando:", "👍", "🔥", "😂", "💜"] as const;
 
 export type FileCheck = { ok: true } | { ok: false; reason: string };
 
@@ -72,17 +74,21 @@ export function decodeMentions(text: string, nameOf: (id: string) => string | un
 export type Token =
   | { type: "text"; value: string }
   | { type: "mention"; userId: string }
-  | { type: "link"; href: string; value: string };
+  | { type: "link"; href: string; value: string }
+  | { type: "emoji"; code: string };
 
 /** Quebra o texto em pedaços seguros para renderizar (nunca como HTML). */
 export function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
-  const re = new RegExp(`<@(${UUID})>|(https?:\\/\\/[^\\s<>"']+)`, "g");
+  const re = new RegExp(`<@(${UUID})>|(https?:\\/\\/[^\\s<>"']+)|:(tb_[a-z_]+):`, "g");
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     if (m.index > last) tokens.push({ type: "text", value: text.slice(last, m.index) });
-    if (m[1]) {
+    if (m[3]) {
+      if (isTbEmojiCode(m[3])) tokens.push({ type: "emoji", code: m[3] });
+      else tokens.push({ type: "text", value: m[0] });
+    } else if (m[1]) {
       tokens.push({ type: "mention", userId: m[1] });
     } else if (m[2]) {
       // Remove pontuação final comum que não faz parte do link
