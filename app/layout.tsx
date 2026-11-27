@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Baloo_2 } from "next/font/google";
 import { cookies } from "next/headers";
-import { ThemeProvider, THEME_COOKIE, type Theme } from "@/components/providers/theme-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { THEME_COOKIE, type Theme } from "@/lib/theme";
 import { ToastProvider } from "@/components/ui/toaster";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
