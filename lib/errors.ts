@@ -1,0 +1,62 @@
+/**
+ * Converte erros do Supabase (Auth, PostgREST e exceções das funções SQL)
+ * em mensagens amigáveis em português, sem expor detalhes internos.
+ */
+const DB_MESSAGES: Record<string, string> = {
+  rate_limited: "Calma aí! Você está fazendo isso rápido demais. Tente novamente em instantes.",
+  slowmode: "Este canal está em modo lento. Aguarde um pouco para enviar outra mensagem.",
+  blocked: "Não é possível interagir com este usuário.",
+  already_friends: "Vocês já são amigos.",
+  username_taken: "Este nome de usuário já está em uso.",
+  invalid_username: "Nome de usuário inválido.",
+  invite_not_found: "Convite não encontrado.",
+  invite_invalid: "Este convite expirou ou atingiu o limite de usos.",
+  banned: "Você foi banido deste servidor.",
+  server_limit_reached: "Você atingiu o limite de servidores.",
+  role_hierarchy: "Você não pode gerenciar alguém com cargo igual ou superior ao seu.",
+  cannot_target_owner: "O dono do servidor não pode ser moderado.",
+  cannot_target_self: "Você não pode aplicar esta ação em si mesmo.",
+  dms_disabled: "Este usuário não aceita mensagens diretas.",
+  forbidden: "Você não tem permissão para isso.",
+  not_found: "Item não encontrado.",
+  pin_limit: "Este canal atingiu o limite de mensagens fixadas.",
+  reaction_limit: "Esta mensagem atingiu o limite de reações.",
+  attachment_limit: "Limite de anexos por mensagem atingido.",
+  invalid_expiration: "Data de expiração inválida.",
+  invalid_duration: "Duração inválida.",
+};
+
+const AUTH_MESSAGES: Record<string, string> = {
+  invalid_credentials: "E-mail ou senha incorretos.",
+  email_not_confirmed: "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.",
+  user_already_exists: "Já existe uma conta com este e-mail.",
+  email_exists: "Já existe uma conta com este e-mail.",
+  weak_password: "Senha fraca. Use letras maiúsculas, minúsculas e números.",
+  over_email_send_rate_limit: "Muitos e-mails enviados. Aguarde um minuto e tente novamente.",
+  over_request_rate_limit: "Muitas tentativas. Aguarde um pouco e tente novamente.",
+  same_password: "A nova senha precisa ser diferente da atual.",
+  otp_expired: "O link expirou. Solicite um novo.",
+  session_not_found: "Sua sessão expirou. Entre novamente.",
+};
+
+type MaybeError = { code?: string | null; message?: string | null } | null | undefined;
+
+export function friendlyError(error: MaybeError, fallback = "Algo deu errado. Tente novamente."): string {
+  if (!error) return fallback;
+  const code = error.code ?? "";
+  const message = error.message ?? "";
+
+  if (AUTH_MESSAGES[code]) return AUTH_MESSAGES[code];
+  if (DB_MESSAGES[message]) return DB_MESSAGES[message];
+
+  // Erro de trigger no cadastro chega embrulhado pelo GoTrue
+  for (const key of Object.keys(DB_MESSAGES)) {
+    if (message.includes(key)) return DB_MESSAGES[key]!;
+  }
+  if (code === "42501" || message.includes("row-level security")) return DB_MESSAGES.forbidden!;
+  if (code === "23505") return "Esse item já existe.";
+  if (message.toLowerCase().includes("database error saving new user")) {
+    return "Não foi possível criar a conta. Verifique se o nome de usuário está disponível.";
+  }
+  return fallback;
+}
