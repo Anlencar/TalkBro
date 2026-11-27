@@ -32,8 +32,9 @@ export interface MyBoost {
 export async function getShopData() {
   const user = (await getCurrentUser())!;
   const supabase = await createSupabaseServerClient();
-  const [wallet, items, owned, txs, boosts] = await Promise.all([
-    supabase.rpc("ensure_wallet"),
+  // Primeiro garante a carteira (e o bônus), para o extrato já vir completo
+  const wallet = await supabase.rpc("ensure_wallet");
+  const [items, owned, txs, boosts] = await Promise.all([
     supabase.from("shop_items").select("id, kind, name, description, price, premium_only, sort").eq("active", true).order("sort"),
     supabase.from("user_items").select("item_id").eq("user_id", user.id),
     supabase
