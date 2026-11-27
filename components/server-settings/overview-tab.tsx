@@ -59,6 +59,7 @@ export function OverviewTab({ data }: { data: ServerSettingsData }) {
       "save",
       async () => {
         if (vanityState === "taken" || vanityState === "invalid") throw new Error("Escolha outro link personalizado.");
+        if (vanityState === "checking") throw new Error("Aguarde a verificação do link.");
         return await supabase
           .from("servers")
           .update({
@@ -165,7 +166,17 @@ export function OverviewTab({ data }: { data: ServerSettingsData }) {
               <span className="hidden shrink-0 pl-3 text-sm text-faint sm:block">{origin.replace(/^https?:\/\//, "")}/invite/</span>
               <input
                 value={vanity}
-                onChange={(e) => setVanity(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                onChange={(e) =>
+                  setVanity(
+                    e.target.value
+                      .normalize("NFD")
+                      .replace(/[\u0300-\u036f]/g, "")
+                      .toLowerCase()
+                      .replace(/[\s_]+/g, "-")
+                      .replace(/[^a-z0-9-]/g, "")
+                      .replace(/-{2,}/g, "-"),
+                  )
+                }
                 maxLength={32}
                 placeholder="minha-galera"
                 className="h-11 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none"
@@ -179,9 +190,9 @@ export function OverviewTab({ data }: { data: ServerSettingsData }) {
             </div>
             <p className="text-xs text-faint">
               {vanityState === "taken"
-                ? "Esse link já está em uso."
+                ? "Esse link já está em uso ou é reservado. Tente outro."
                 : vanityState === "invalid"
-                  ? "Use de 3 a 32 letras minúsculas, números ou hífen."
+                  ? "Use de 3 a 32 caracteres (letras, números ou hífen), sem começar ou terminar com hífen."
                   : "Letras minúsculas, números e hífen."}
             </p>
             {s.vanity_code && vanity === s.vanity_code && (

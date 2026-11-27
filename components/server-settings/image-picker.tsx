@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImageCropper } from "@/components/ui/image-cropper";
 import { useToast } from "@/components/ui/toaster";
 import { IMAGE_TYPES, uploadImage, type UploadBucket } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
@@ -17,11 +18,29 @@ interface Props {
   fallback?: React.ReactNode;
 }
 
-/** Seletor de imagem com prévia (aceita GIF/WebP animados). */
+/**
+ * Seletor de imagem com prévia. Imagens estáticas passam pelo recorte
+ * (escolher a área); GIFs animados são enviados inteiros para não perder a animação.
+ */
 export function ImagePicker({ label, hint, value, bucket, folder, shape, onChange, fallback }: Props) {
   const ref = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const toast = useToast();
+  const [cropping, setCropping] = useState<File | null>(null);
+
+  const choose = (file: File | undefined) => {
+    if (!file) return;
+    if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) {
+      toast.error("Imagem recusada", "Use uma imagem PNG, JPG, GIF ou WebP.");
+      return;
+    }
+    if (file.type === "image/gif") {
+      toast.info("GIF animado", "GIFs são enviados inteiros para continuar animados.");
+      void pick(file);
+      return;
+    }
+    setCropping(file);
+  };
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -76,13 +95,22 @@ export function ImagePicker({ label, hint, value, bucket, folder, shape, onChang
         )}
       </div>
       <p className="text-xs text-faint">{hint}</p>
+      <ImageCropper
+        file={cropping}
+        shape={shape}
+        onCancel={() => setCropping(null)}
+        onDone={(f) => {
+          setCropping(null);
+          void pick(f);
+        }}
+      />
       <input
         ref={ref}
         type="file"
         hidden
         accept={IMAGE_TYPES.join(",")}
         onChange={(e) => {
-          void pick(e.target.files?.[0]);
+          choose(e.target.files?.[0]);
           e.target.value = "";
         }}
       />

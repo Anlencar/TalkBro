@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Ban, Hash, LayoutDashboard, ScrollText, Shield, Ticket, Users, X } from "lucide-react";
+import { Ban, Hash, LayoutDashboard, Rocket, ScrollText, Shield, Smile, Ticket, Users, X } from "lucide-react";
+import { BoostPanel } from "@/components/servers/boost-panel";
 import { hasPermission, type Permission } from "@/lib/permissions";
 import { SETTINGS_TAB_NEEDS, type SettingsTabId } from "@/lib/server-settings-tabs";
 import { cn } from "@/lib/utils";
 import type { ServerSettingsData } from "@/services/server-settings-queries";
 import { ChannelsTab } from "./channels-tab";
+import { EmojisTab } from "./emojis-tab";
 import { AuditTab, BansTab, InvitesTab } from "./lists-tabs";
 import { MembersTab } from "./members-tab";
 import { OverviewTab } from "./overview-tab";
@@ -17,6 +19,8 @@ type TabId = SettingsTabId;
 
 const TABS: { id: TabId; label: string; icon: typeof Users; needs: Permission[] }[] = [
   { id: "overview", label: "Visão geral", icon: LayoutDashboard, needs: SETTINGS_TAB_NEEDS.overview },
+  { id: "boosts", label: "Impulsos", icon: Rocket, needs: SETTINGS_TAB_NEEDS.boosts },
+  { id: "emojis", label: "Emojis", icon: Smile, needs: SETTINGS_TAB_NEEDS.emojis },
   { id: "roles", label: "Cargos", icon: Shield, needs: SETTINGS_TAB_NEEDS.roles },
   { id: "channels", label: "Canais", icon: Hash, needs: SETTINGS_TAB_NEEDS.channels },
   { id: "members", label: "Membros", icon: Users, needs: SETTINGS_TAB_NEEDS.members },
@@ -75,6 +79,8 @@ export function SettingsView({ data }: { data: ServerSettingsData }) {
             </Link>
           </div>
           {current.id === "overview" && <OverviewTab data={data} />}
+          {current.id === "boosts" && <BoostPanel serverId={data.server.id} serverName={data.server.name} />}
+          {current.id === "emojis" && <EmojisTab data={data} />}
           {current.id === "roles" && <RolesTab data={data} />}
           {current.id === "channels" && <ChannelsTab data={data} />}
           {current.id === "members" && <MembersTab data={data} />}
