@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Tema escuro é o padrão; a classe .light no <html> ativa o tema claro. */
+@custom-variant light (&:where(.light, .light *));
+
+:root {
+  --tb-bg: #0b0a12;          /* fundo base (quase preto, levemente roxo) */
+  --tb-surface: #13111c;     /* painéis */
+  --tb-surface-2: #1b1828;   /* cartões, campos */
+  --tb-surface-3: #262236;   /* hover */
+  --tb-border: #2c2840;
+  --tb-text: #f5f3ff;
+  --tb-text-muted: #a19cb5;
+  --tb-text-faint: #6f6a85;
+  --tb-accent: #8b5cf6;      /* roxo neon */
+  --tb-accent-strong: #7c3aed;
+  --tb-accent-glow: rgb(139 92 246 / 0.45);
+  --tb-success: #22c55e;
+  --tb-warning: #f59e0b;
+  --tb-danger: #ef4444;
+  color-scheme: dark;
+}
+
+.light {
+  --tb-bg: #f4f2fa;
+  --tb-surface: #ffffff;
+  --tb-surface-2: #efecf7;
+  --tb-surface-3: #e4e0f0;
+  --tb-border: #dcd7ea;
+  --tb-text: #16131f;
+  --tb-text-muted: #5b5670;
+  --tb-text-faint: #8a85a0;
+  --tb-accent: #7c3aed;
+  --tb-accent-strong: #6d28d9;
+  --tb-accent-glow: rgb(124 58 237 / 0.3);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--tb-bg);
+  --color-surface: var(--tb-surface);
+  --color-surface-2: var(--tb-surface-2);
+  --color-surface-3: var(--tb-surface-3);
+  --color-line: var(--tb-border);
+  --color-fg: var(--tb-text);
+  --color-muted: var(--tb-text-muted);
+  --color-faint: var(--tb-text-faint);
+  --color-accent: var(--tb-accent);
+  --color-accent-strong: var(--tb-accent-strong);
+  --color-success: var(--tb-success);
+  --color-warning: var(--tb-warning);
+  --color-danger: var(--tb-danger);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-inter), ui-sans-serif, sans-serif;
+  --shadow-glow: 0 0 0 1px var(--tb-accent), 0 0 24px var(--tb-accent-glow);
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--tb-bg);
+  color: var(--tb-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Barras de rolagem discretas */
+* { scrollbar-width: thin; scrollbar-color: var(--tb-surface-3) transparent; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--tb-surface-2) 0%, var(--tb-surface-3) 50%, var(--tb-surface-2) 100%);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+  border-radius: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
