@@ -23,7 +23,7 @@ export function VoiceDock() {
             {connecting ? "Conectando…" : "Voz conectada"}
           </p>
           <Link
-            href={`/servers/${room.serverId}/channels/${room.channelId}`}
+            href={room.href}
             className="block truncate text-xs text-muted hover:text-fg hover:underline"
           >
             {room.channelName}

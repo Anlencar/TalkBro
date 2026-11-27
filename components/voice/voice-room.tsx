@@ -5,8 +5,11 @@ import {
   Headphones,
   HeadphoneOff,
   Loader2,
+  Maximize2,
   Mic,
   MicOff,
+  MonitorUp,
+  MonitorX,
   PhoneIncoming,
   PhoneOff,
   Video,
@@ -21,13 +24,20 @@ import { cn } from "@/lib/utils";
 import { useVoice, useVoiceEngine, useVoiceWatch } from "./voice-provider";
 
 interface VoiceRoomProps {
+  /** Vazio em chamadas de DM */
   serverId: string;
+  /** Id do canal de voz, ou "dm:{conversationId}" para chamadas privadas */
   channelId: string;
   channelName: string;
-  type: "voice" | "video";
+  type: "voice" | "video" | "dm";
   me: { id: string; name: string; avatarUrl: string | null };
   canSpeak: boolean;
   canVideo: boolean;
+  /** Qualidade do áudio (kbps), depende do nível de impulso do servidor */
+  audioKbps?: number;
+  href?: string;
+  /** Chamado ao iniciar uma chamada (DM: toca para a outra pessoa) */
+  onStart?: () => void;
 }
 
 const STATE_LABEL: Partial<Record<PeerState, string>> = {
@@ -37,7 +47,18 @@ const STATE_LABEL: Partial<Record<PeerState, string>> = {
   failed: "Falha na conexão",
 };
 
-export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak, canVideo }: VoiceRoomProps) {
+export function VoiceRoom({
+  serverId,
+  channelId,
+  channelName,
+  type,
+  me,
+  canSpeak,
+  canVideo,
+  audioKbps,
+  href,
+  onStart,
+}: VoiceRoomProps) {
   useVoiceWatch([channelId]);
   const engine = useVoiceEngine();
   const { presence, room, error } = useVoice();
@@ -46,8 +67,10 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
   const joined = inThisRoom && room.status === "connected";
   const joining = inThisRoom && room.status === "joining";
 
-  const join = () =>
-    void engine?.join({ channelId, channelName, serverId, canSpeak, allowVideo: type === "video" && canVideo });
+  const join = () => {
+    if (type === "dm" && here.length === 0) onStart?.();
+    void engine?.join({ channelId, channelName, serverId, canSpeak, allowVideo: canVideo, audioKbps, href });
+  };
 
   // ---------------------------------------------------------------
   // Fora da sala (lobby)
@@ -62,7 +85,9 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
           <h2 className="font-display text-2xl font-extrabold">{channelName}</h2>
           <p className="mt-1 text-sm text-muted">
             {here.length === 0
-              ? "Ninguém na sala ainda. Entre e chame a galera!"
+              ? type === "dm"
+                ? "Comece uma chamada: a outra pessoa recebe um aviso para atender."
+                : "Ninguém na sala ainda. Entre e chame a galera!"
               : `${here.length} ${here.length === 1 ? "pessoa na call" : "pessoas na call"}`}
           </p>
         </div>
@@ -95,7 +120,14 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
         )}
 
         <Button size="lg" onClick={join} loading={joining} disabled={!engine}>
-          <PhoneIncoming className="h-5 w-5" /> {room && !inThisRoom ? "Trocar para esta sala" : "Entrar na sala"}
+          <PhoneIncoming className="h-5 w-5" />{" "}
+          {room && !inThisRoom
+            ? "Trocar para esta chamada"
+            : type === "dm"
+              ? here.length
+                ? "Atender / entrar"
+                : "Ligar"
+              : "Entrar na sala"}
         </Button>
         {!canSpeak && <p className="text-xs text-muted">Você vai entrar só para ouvir (sem permissão para falar).</p>}
         <p className="max-w-sm text-xs text-faint">
@@ -114,7 +146,8 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
       name: `${me.name} (você)`,
       avatarUrl: me.avatarUrl,
       muted: room.muted || room.deafened,
-      video: room.videoOn,
+      video: room.videoOn || room.screenOn,
+      screen: room.screenOn,
       stream: room.localStream,
       trackKey: room.localStream?.getTracks().map((t) => t.id).join(",") ?? "",
       speaking: !!room.speaking.me,
@@ -127,6 +160,7 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
       avatarUrl: p.avatarUrl,
       muted: p.muted,
       video: p.video,
+      screen: p.screen,
       stream: p.stream,
       trackKey: p.trackKey,
       speaking: !!room.speaking[p.sessionId] && !p.muted,
@@ -162,11 +196,9 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
             )}
           >
             {t.video && t.stream?.getVideoTracks().length ? (
-              <VideoEl stream={t.stream} trackKey={t.trackKey} mirrored={t.isMe} />
+              <VideoEl stream={t.stream} trackKey={t.trackKey} mirrored={t.isMe && !t.screen} contain={t.screen} />
             ) : (
-              <div className={cn("rounded-full transition", t.speaking && "ring-4 ring-success/70")}>
-                <Avatar src={t.avatarUrl} alt="" size={88} />
-              </div>
+              <Avatar src={t.avatarUrl} alt="" size={88} speaking={t.speaking} />
             )}
 
             <div className="absolute inset-x-2 bottom-2 flex items-center gap-2">
@@ -189,6 +221,18 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
                 </label>
               )}
             </div>
+
+            {t.screen && (
+              <button
+                type="button"
+                onClick={(e) => void e.currentTarget.parentElement?.requestFullscreen?.().catch(() => undefined)}
+                className="absolute right-2 top-2 rounded-full bg-black/60 p-2 text-white backdrop-blur hover:bg-black/80"
+                aria-label="Tela cheia"
+                title="Tela cheia"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </button>
+            )}
 
             {!t.isMe && t.state !== "connected" && STATE_LABEL[t.state] && (
               <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] text-white">
@@ -223,7 +267,7 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
           >
             {room.deafened ? <HeadphoneOff className="h-5 w-5" /> : <Headphones className="h-5 w-5" />}
           </button>
-          {type === "video" && (
+          {(
             <button
               type="button"
               onClick={() => void engine?.toggleVideo()}
@@ -234,6 +278,19 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
               title={room.allowVideo ? (room.videoOn ? "Desligar câmera" : "Ligar câmera") : "Sem permissão de vídeo"}
             >
               {room.videoOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
+            </button>
+          )}
+          {typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia && (
+            <button
+              type="button"
+              onClick={() => void engine?.toggleScreen()}
+              disabled={!room.allowVideo}
+              className={cn(roundBtn, room.screenOn ? "bg-accent text-white" : "bg-surface-2 text-fg hover:bg-surface-3")}
+              aria-pressed={room.screenOn}
+              aria-label={room.screenOn ? "Parar de compartilhar a tela" : "Compartilhar tela"}
+              title={room.allowVideo ? (room.screenOn ? "Parar de compartilhar" : "Compartilhar tela") : "Sem permissão de vídeo"}
+            >
+              {room.screenOn ? <MonitorX className="h-5 w-5" /> : <MonitorUp className="h-5 w-5" />}
             </button>
           )}
           <button
@@ -250,7 +307,17 @@ export function VoiceRoom({ serverId, channelId, channelName, type, me, canSpeak
   );
 }
 
-function VideoEl({ stream, trackKey, mirrored }: { stream: MediaStream; trackKey: string; mirrored: boolean }) {
+function VideoEl({
+  stream,
+  trackKey,
+  mirrored,
+  contain,
+}: {
+  stream: MediaStream;
+  trackKey: string;
+  mirrored: boolean;
+  contain?: boolean;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -259,5 +326,12 @@ function VideoEl({ stream, trackKey, mirrored }: { stream: MediaStream; trackKey
     void el.play().catch(() => undefined);
   }, [stream, trackKey]);
   // Sem som (o áudio toca pelo motor de voz) e espelhado para a própria câmera
-  return <video ref={ref} autoPlay playsInline muted className={cn("h-full w-full object-cover", mirrored && "-scale-x-100")} />;
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      muted className={cn("h-full w-full bg-black", contain ? "object-contain" : "object-cover", mirrored && "-scale-x-100")}
+    />
+  );
 }

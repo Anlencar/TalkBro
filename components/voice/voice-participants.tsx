@@ -25,9 +25,7 @@ export function VoiceParticipants({ channelId }: { channelId: string }) {
         const speaking = inThisRoom && !p.muted && (isMe ? room?.speaking.me : room?.speaking[p.sessionId]);
         return (
           <li key={p.sessionId} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-[13px] text-muted">
-            <span className={cn("rounded-full transition", speaking && "ring-2 ring-success ring-offset-1 ring-offset-surface")}>
-              <Avatar src={p.avatarUrl} alt="" size={22} />
-            </span>
+            <Avatar src={p.avatarUrl} alt="" size={22} speaking={!!speaking} />
             <span className={cn("min-w-0 flex-1 truncate", speaking && "text-fg")}>{p.name}</span>
             {p.video && <Video className="h-3.5 w-3.5 text-accent" aria-label="Câmera ligada" />}
             {p.muted && <MicOff className="h-3.5 w-3.5 text-danger" aria-label="Microfone desligado" />}
