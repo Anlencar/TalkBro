@@ -4,35 +4,44 @@
 @custom-variant light (&:where(.light, .light *));
 
 :root {
-  --tb-bg: #0b0a12;          /* fundo base (quase preto, levemente roxo) */
-  --tb-surface: #13111c;     /* painéis */
-  --tb-surface-2: #1b1828;   /* cartões, campos */
-  --tb-surface-3: #262236;   /* hover */
-  --tb-border: #2c2840;
-  --tb-text: #f5f3ff;
-  --tb-text-muted: #a19cb5;
-  --tb-text-faint: #6f6a85;
+  --tb-bg: #08070d;          /* fundo do app (quase preto, puxado pro roxo) */
+  --tb-surface: #13111d;     /* painéis */
+  --tb-surface-2: #1c1929;   /* cartões, campos, balões dos outros */
+  --tb-surface-3: #282338;   /* hover / ativo */
+  --tb-border: #2a2540;
+  --tb-text: #f6f3ff;
+  --tb-text-muted: #a8a2c0;
+  --tb-text-faint: #6e6888;
   --tb-accent: #8b5cf6;      /* roxo neon */
-  --tb-accent-strong: #7c3aed;
+  --tb-accent-strong: #6d3fe8;
+  --tb-accent-2: #c084fc;    /* lilás para gradientes */
   --tb-accent-glow: rgb(139 92 246 / 0.45);
-  --tb-success: #22c55e;
-  --tb-warning: #f59e0b;
-  --tb-danger: #ef4444;
+  --tb-success: #34d399;
+  --tb-warning: #fbbf24;
+  --tb-danger: #f43f5e;
+  --tb-app-glow: radial-gradient(1200px 600px at 10% -10%, rgb(139 92 246 / 0.18), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgb(192 132 252 / 0.10), transparent 60%);
   color-scheme: dark;
 }
 
 .light {
-  --tb-bg: #f4f2fa;
+  --tb-bg: #ece8f7;
   --tb-surface: #ffffff;
-  --tb-surface-2: #efecf7;
-  --tb-surface-3: #e4e0f0;
-  --tb-border: #dcd7ea;
-  --tb-text: #16131f;
-  --tb-text-muted: #5b5670;
-  --tb-text-faint: #8a85a0;
+  --tb-surface-2: #f3f0fb;
+  --tb-surface-3: #e6e0f5;
+  --tb-border: #ddd6ef;
+  --tb-text: #17132a;
+  --tb-text-muted: #5d5776;
+  --tb-text-faint: #8d87a6;
   --tb-accent: #7c3aed;
   --tb-accent-strong: #6d28d9;
-  --tb-accent-glow: rgb(124 58 237 / 0.3);
+  --tb-accent-2: #a855f7;
+  --tb-accent-glow: rgb(124 58 237 / 0.28);
+  --tb-success: #10b981;
+  --tb-warning: #d97706;
+  --tb-danger: #e11d48;
+  --tb-app-glow: radial-gradient(1200px 600px at 10% -10%, rgb(139 92 246 / 0.16), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgb(192 132 252 / 0.14), transparent 60%);
   color-scheme: light;
 }
 
@@ -47,6 +56,7 @@
   --color-faint: var(--tb-text-faint);
   --color-accent: var(--tb-accent);
   --color-accent-strong: var(--tb-accent-strong);
+  --color-accent-2: var(--tb-accent-2);
   --color-success: var(--tb-success);
   --color-warning: var(--tb-warning);
   --color-danger: var(--tb-danger);
@@ -73,7 +83,8 @@
 
 html, body { height: 100%; }
 body {
-  background: var(--tb-bg);
+  background: var(--tb-app-glow), var(--tb-bg);
+  background-attachment: fixed;
   color: var(--tb-text);
   -webkit-font-smoothing: antialiased;
 }
@@ -91,3 +102,18 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+/* Painel flutuante do layout do app (utilitário: aceita md:tb-panel) */
+@utility tb-panel {
+  background: var(--tb-surface);
+  border: 1px solid var(--tb-border);
+  border-radius: 1.5rem;
+  box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.6);
+}
+
+/* Balões de mensagem */
+.tb-bubble-mine {
+  background: linear-gradient(135deg, var(--tb-accent), var(--tb-accent-strong));
+  color: #fff;
+}
+.tb-bubble-mine a { color: #fff; text-decoration: underline; }

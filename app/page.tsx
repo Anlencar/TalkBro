@@ -41,8 +41,8 @@ export default function LandingPage() {
           <Image
             src="/images/branding/talkbro-logo.png"
             alt="TalkBro — Converse. Faça amigos. Seja parte da comunidade!"
-            width={760}
-            height={610}
+            width={1273}
+            height={1095}
             priority
             className="h-auto w-full max-w-xl drop-shadow-[0_0_60px_rgba(139,92,246,0.35)] animate-slide-up"
           />
