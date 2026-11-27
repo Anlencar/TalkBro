@@ -24,6 +24,15 @@ const DB_MESSAGES: Record<string, string> = {
   attachment_limit: "Limite de anexos por mensagem atingido.",
   invalid_expiration: "Data de expiração inválida.",
   invalid_duration: "Duração inválida.",
+  insufficient_funds: "Saldo de BroCoins insuficiente.",
+  already_owned: "Você já tem esse item.",
+  premium_only: "Isso é exclusivo do TalkBro Imperador.",
+  not_owned: "Compre o item na loja antes de usar.",
+  no_premium_boosts: "Você já usou os 2 impulsos inclusos no Imperador.",
+  not_member: "Você precisa ser membro do servidor.",
+  emoji_limit: "O servidor atingiu o limite de emojis do nível atual. Impulsione para liberar mais.",
+  request_not_found: "Esse pedido de amizade não existe mais.",
+  item_not_found: "Item não encontrado.",
 };
 
 const AUTH_MESSAGES: Record<string, string> = {
@@ -54,6 +63,10 @@ export function friendlyError(error: MaybeError, fallback = "Algo deu errado. Te
     if (message.includes(key)) return DB_MESSAGES[key]!;
   }
   if (code === "42501" || message.includes("row-level security")) return DB_MESSAGES.forbidden!;
+  if (message.includes("servers_vanity_code_check")) return "Esse link personalizado não pode ser usado. Tente outro.";
+  if (message.includes("vanity_code")) return "Esse link personalizado já está em uso.";
+  if (message.includes("server_emojis_name_idx")) return "Já existe um emoji com esse nome no servidor.";
+  if (message.includes("friendship_requests_pending_pair_idx")) return "Já existe um pedido de amizade pendente entre vocês.";
   if (code === "23505") return "Esse item já existe.";
   if (message.toLowerCase().includes("database error saving new user")) {
     return "Não foi possível criar a conta. Verifique se o nome de usuário está disponível.";
