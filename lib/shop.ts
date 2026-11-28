@@ -48,6 +48,8 @@ export const PREMIUM_PERKS = [
 ];
 
 export const BOOST_PRICE = 300;
+/** Link personalizado do servidor: cobrado ao definir ou trocar (remover é grátis). Admin não paga. */
+export const VANITY_PRICE = 500;
 export const PREMIUM_BOOSTS = 2;
 
 export const BOOST_LEVELS = [

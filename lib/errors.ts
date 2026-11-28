@@ -42,6 +42,19 @@ const DB_MESSAGES: Record<string, string> = {
   emoji_limit: "O servidor atingiu o limite de emojis do nível atual. Impulsione para liberar mais.",
   request_not_found: "Esse pedido de amizade não existe mais.",
   item_not_found: "Item não encontrado.",
+  blocked_by_user: "Essa pessoa bloqueou você. A mensagem não foi entregue.",
+  you_blocked: "Você bloqueou essa pessoa. Desbloqueie no perfil dela para conversar.",
+  bot_target: "Bots não recebem pedidos de amizade, mensagens diretas nem BroCoins.",
+  transfer_self: "Você não pode enviar BroCoins para você mesmo.",
+  invalid_amount: "Valor inválido. Envie de 1 a 100.000 BroCoins.",
+  transfer_limit: "Limite diário de envio atingido (200.000 BroCoins por dia).",
+  user_not_found: "Usuário não encontrado.",
+  vanity_taken: "Esse link personalizado já está em uso.",
+  invalid_color: "Cor inválida.",
+  invalid_layout: "Não foi possível salvar a nova ordem. Atualize a página.",
+  bot_limit: "Você pode ter no máximo 10 bots.",
+  invalid_url: "Use um link que comece com https://",
+  invalid_description: "Descrição muito longa.",
 };
 
 const AUTH_MESSAGES: Record<string, string> = {
