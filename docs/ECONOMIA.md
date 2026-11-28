@@ -18,7 +18,7 @@
 
 ## Administração
 - Administradores ficam na tabela `platform_admins` (sem escrita pelo app; só por SQL).
-  A conta de `quisofarm67@gmail.com` foi registrada na migração 0012.
+  A conta de `kizofarm67@gmail.com` foi registrada na migração 0012.
 - Admin tem o Imperador permanente, itens oficiais de graça, impulsos de graça (permanentes),
   recebe as comissões e acessa `/admin` (números e fila de molduras).
 
