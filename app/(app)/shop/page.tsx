@@ -27,7 +27,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Search 
 
   const [profile, data] = await Promise.all([getProfile(user.id), getShopData()]);
   if (!profile) notFound();
-  const tab = sp.tab === "premium" || sp.tab === "wallet" ? sp.tab : "store";
+  const tab = sp.tab === "premium" || sp.tab === "wallet" || sp.tab === "create" ? sp.tab : "store";
 
   return (
     <TwoPane
