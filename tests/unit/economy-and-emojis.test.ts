@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { encodeServerEmojis } from "@/lib/chat/emojis";
 import { tokenize } from "@/lib/chat/format";
-import { boostLevel, findPackage, formatBRL, isPremiumActive, visibleItem } from "@/lib/shop";
+import { boostLevel, findPackage, formatBRL, frameSrc, isCreatorFrame, isPremiumActive, visibleItem } from "@/lib/shop";
 
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
@@ -50,5 +50,16 @@ describe("economia", () => {
     expect(visibleItem("name_ouro", future)).toBe("name_ouro");
     expect(visibleItem("deco_gelo", null)).toBe("deco_gelo");
     expect(visibleItem("nao_existe", future)).toBeNull();
+  });
+});
+
+describe("molduras de criador", () => {
+  it("aceita ids de moldura de criador e recusa ids estranhos", () => {
+    const id = "ugc_0123456789abcdef0123456789abcdef";
+    expect(isCreatorFrame(id)).toBe(true);
+    expect(visibleItem(id, null)).toBe(id);
+    expect(isCreatorFrame("ugc_../../hack")).toBe(false);
+    expect(visibleItem("ugc_123", null)).toBeNull();
+    expect(frameSrc(id)).toMatch(/\/storage\/v1\/object\/public\/frames\/ugc_[0-9a-f]{32}$/);
   });
 });
