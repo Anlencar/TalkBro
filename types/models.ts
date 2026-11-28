@@ -22,6 +22,12 @@ export interface Profile {
   creator_until?: string | null;
   decoration_meta?: unknown;
   effect_meta?: unknown;
+  /** ID público (9 dígitos) para adicionar amigos */
+  public_id?: number | string | null;
+  /** Cores do "Sobre mim" (Imperador) */
+  bio_color?: string | null;
+  bio_color2?: string | null;
+  is_bot?: boolean;
   created_at: string;
 }
 

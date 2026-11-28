@@ -43,6 +43,8 @@ export interface ChatMessage {
   pinned_at?: string | null;
   edited_at: string | null;
   created_at: string;
+  /** Mensagens estilizadas (só bots) */
+  embeds?: ChatEmbed[] | null;
   /** Somente no cliente */
   status?: SendStatus;
   error?: string;
@@ -55,7 +57,26 @@ export interface ChatReaction {
   emoji: string;
 }
 
-export type ChatProfile = Pick<Profile, "id" | "username" | "display_name" | "avatar_url">;
+export type ChatProfile = Pick<Profile, "id" | "username" | "display_name" | "avatar_url"> &
+  Partial<Pick<Profile, "avatar_decoration" | "decoration_meta" | "name_style" | "premium_until" | "is_bot">>;
+
+/** Colunas de perfil usadas no chat (moldura, estilo do nome, selo de bot) */
+export const CHAT_PROFILE_COLUMNS =
+  "id, username, display_name, avatar_url, avatar_decoration, decoration_meta, name_style, premium_until, is_bot";
+
+/** Mensagem estilizada enviada por bots */
+export interface ChatEmbed {
+  title?: string;
+  description?: string;
+  url?: string;
+  color?: number;
+  timestamp?: string;
+  author?: { name?: string; url?: string; icon_url?: string };
+  footer?: { text?: string; icon_url?: string };
+  image?: { url?: string };
+  thumbnail?: { url?: string };
+  fields?: { name?: string; value?: string; inline?: boolean }[];
+}
 
 export interface ChatInitialData {
   messages: ChatMessage[];
@@ -104,7 +125,7 @@ export function dmScope(conversationId: string): ChatScope {
 }
 
 export const MESSAGE_COLUMNS_CHANNEL =
-  "id, channel_id, author_id, content, reply_to_id, client_nonce, mentions, mention_everyone, pinned_at, edited_at, created_at";
+  "id, channel_id, author_id, content, reply_to_id, client_nonce, mentions, mention_everyone, pinned_at, edited_at, created_at, embeds";
 export const MESSAGE_COLUMNS_DM = "id, conversation_id, author_id, content, reply_to_id, client_nonce, edited_at, created_at";
 export const ATTACHMENT_COLUMNS = "id, message_id, storage_path, file_name, content_type, size_bytes, width, height";
 
