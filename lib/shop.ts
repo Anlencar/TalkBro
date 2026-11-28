@@ -5,6 +5,8 @@
  * Os pacotes em reais SÃO a fonte de verdade: o checkout usa estes valores.
  */
 
+import { publicEnv } from "@/lib/env";
+
 export const COIN_NAME = "BroCoins";
 export const PREMIUM_NAME = "TalkBro Imperador";
 
@@ -33,8 +35,8 @@ export const formatCoins = (n: number) => n.toLocaleString("pt-BR");
 
 export const PREMIUM_PLANS = [
   { id: "m1", label: "1 mês", days: 30, price: 450 },
-  { id: "m3", label: "3 meses", days: 90, price: 1200, note: "economize 11%" },
-  { id: "m12", label: "1 ano", days: 365, price: 4200, note: "economize 22%" },
+  { id: "m3", label: "3 meses", days: 90, price: 1200, note: "economize 11% · cria molduras" },
+  { id: "m12", label: "1 ano", days: 365, price: 4200, note: "economize 22% · cria molduras" },
 ] as const;
 
 export const PREMIUM_PERKS = [
@@ -42,6 +44,7 @@ export const PREMIUM_PERKS = [
   { title: "Itens exclusivos", text: "Coroa Imperial na foto e o efeito Galáxia no perfil." },
   { title: "2 impulsos inclusos", text: "Impulsione até 2 servidores sem gastar BroCoins." },
   { title: "Selo de Imperador", text: "Um selo de coroa no seu perfil e na lista de membros." },
+  { title: "Crie e venda molduras", text: "Nos planos de 3 meses e 1 ano: publique molduras na loja e fique com 70% de cada venda." },
 ];
 
 export const BOOST_PRICE = 300;
@@ -99,8 +102,18 @@ export const isPremiumActive = (premiumUntil: string | null | undefined, now = D
  * Item equipado que pode aparecer: itens exclusivos do Imperador somem
  * quando a assinatura vence (sem precisar mexer no banco).
  */
+/** Moldura criada por assinante (imagem no bucket "frames"). */
+export const isCreatorFrame = (id: string | null | undefined): id is string => !!id && /^ugc_[0-9a-f]{32}$/.test(id);
+export const frameSrc = (id: string) => `${publicEnv.supabaseUrl}/storage/v1/object/public/frames/${id}`;
+
+/** Parte do criador em cada venda (o resto fica com o TalkBro). Conferido no banco. */
+export const CREATOR_SHARE = 0.7;
+export const FRAME_PRICE_MIN = 50;
+export const FRAME_PRICE_MAX = 5000;
+
 export function visibleItem(id: string | null | undefined, premiumUntil: string | null | undefined): string | null {
   if (!id) return null;
+  if (isCreatorFrame(id)) return id;
   const v = SHOP_VISUALS[id];
   if (!v) return null;
   if (v.premium && !isPremiumActive(premiumUntil)) return null;
