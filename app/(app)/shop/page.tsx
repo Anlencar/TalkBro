@@ -8,7 +8,7 @@ import { isMercadoPagoConfigured } from "@/lib/payments/mercadopago";
 import { syncMercadoPagoPayment } from "@/lib/payments/sync";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { getShopData } from "@/services/shop-queries";
-import { getProfile } from "@/services/queries";
+import { getIsPlatformAdmin, getProfile } from "@/services/queries";
 
 export const metadata: Metadata = { title: "Loja" };
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Search 
     await syncMercadoPagoPayment(paymentId).catch(() => undefined);
   }
 
-  const [profile, data] = await Promise.all([getProfile(user.id), getShopData()]);
+  const [profile, data, isAdmin] = await Promise.all([getProfile(user.id), getShopData(), getIsPlatformAdmin()]);
   if (!profile) notFound();
   const tab = sp.tab === "premium" || sp.tab === "wallet" || sp.tab === "create" ? sp.tab : "store";
 
@@ -44,6 +44,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Search 
         initialTab={tab}
         paymentStatus={sp.pagamento ?? null}
         paymentsEnabled={isMercadoPagoConfigured()}
+        isAdmin={isAdmin}
         profile={profile}
         {...data}
       />
