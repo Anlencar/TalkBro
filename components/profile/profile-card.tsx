@@ -25,6 +25,7 @@ export interface ProfileCardData {
   /** Prévia no estúdio (arquivos locais) */
   decorationSrc?: string | null;
   effectSrc?: string | null;
+  layerSrcs?: (string | null)[];
 }
 
 /** Cartão de perfil (prévia das configurações, clique em membros, amigos). */
@@ -43,7 +44,7 @@ export function ProfileCard({ p, className, children }: { p: ProfileCardData; cl
       </div>
       <div className="relative px-4 pb-4">
         <div className="-mt-10 inline-block rounded-full p-1" style={{ background: "var(--tb-surface)" }}>
-          <Avatar src={p.avatarUrl} alt="" size={72} presence={p.presence} decoration={deco} decorationMeta={p.decorationMeta} decorationSrc={p.decorationSrc} />
+          <Avatar src={p.avatarUrl} alt="" size={72} presence={p.presence} decoration={deco} decorationMeta={p.decorationMeta} decorationSrc={p.decorationSrc} decorationLayerSrcs={p.decorationSrc ? p.layerSrcs : undefined} />
         </div>
         <p className="mt-1 flex items-center gap-1.5 font-display text-xl font-extrabold leading-tight">
           <span className={cn("truncate", nameClass(nameStyle))}>{p.name}</span>
@@ -75,7 +76,7 @@ export function ProfileCard({ p, className, children }: { p: ProfileCardData; cl
       </div>
       {/* Efeito por cima de tudo (sem bloquear cliques), como um filtro animado */}
       {p.effectSrc ? (
-        <CreatorEffect src={p.effectSrc} {...sanitizeMeta(p.effectMeta)} className="z-10" />
+        <CreatorEffect src={p.effectSrc} {...sanitizeMeta(p.effectMeta)} className="z-10" layerSrcs={p.layerSrcs} />
       ) : fx && isCreatorFrame(fx) ? (
         <CreatorEffect src={frameSrc(fx)} {...sanitizeMeta(p.effectMeta)} className="z-10" />
       ) : (
