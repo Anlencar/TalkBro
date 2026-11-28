@@ -228,6 +228,8 @@ function ProfileTab({ profile }: { profile: Profile }) {
             effect: profile.profile_effect,
             nameStyle: profile.name_style,
             premiumUntil: profile.premium_until,
+            decorationMeta: profile.decoration_meta,
+            effectMeta: profile.effect_meta,
           }}
         />
         <Link href="/shop" className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline">

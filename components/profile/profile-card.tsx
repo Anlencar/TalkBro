@@ -1,6 +1,8 @@
 import { Crown } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { effectClass, isPremiumActive, nameClass, visibleItem } from "@/lib/shop";
+import { CreatorEffect } from "@/components/ui/creator-media";
+import { sanitizeMeta } from "@/lib/creator-anim";
+import { effectClass, frameSrc, isCreatorFrame, isPremiumActive, nameClass, visibleItem } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import type { PresenceStatus } from "@/types/models";
 
@@ -18,6 +20,11 @@ export interface ProfileCardData {
   effect?: string | null;
   nameStyle?: string | null;
   premiumUntil?: string | null;
+  decorationMeta?: unknown;
+  effectMeta?: unknown;
+  /** Prévia no estúdio (arquivos locais) */
+  decorationSrc?: string | null;
+  effectSrc?: string | null;
 }
 
 /** Cartão de perfil (prévia das configurações, clique em membros, amigos). */
@@ -30,14 +37,13 @@ export function ProfileCard({ p, className, children }: { p: ProfileCardData; cl
 
   return (
     <div className={cn("relative isolate overflow-hidden rounded-3xl border border-line bg-surface", className)}>
-      {fx && <span aria-hidden className={effectClass(fx)} />}
       <div className="relative h-24" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}33)` }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- banner pode ser GIF animado */}
         {p.bannerUrl && <img src={p.bannerUrl} alt="" className="h-full w-full object-cover" />}
       </div>
       <div className="relative px-4 pb-4">
         <div className="-mt-10 inline-block rounded-full p-1" style={{ background: "var(--tb-surface)" }}>
-          <Avatar src={p.avatarUrl} alt="" size={72} presence={p.presence} decoration={deco} />
+          <Avatar src={p.avatarUrl} alt="" size={72} presence={p.presence} decoration={deco} decorationMeta={p.decorationMeta} decorationSrc={p.decorationSrc} />
         </div>
         <p className="mt-1 flex items-center gap-1.5 font-display text-xl font-extrabold leading-tight">
           <span className={cn("truncate", nameClass(nameStyle))}>{p.name}</span>
@@ -67,6 +73,14 @@ export function ProfileCard({ p, className, children }: { p: ProfileCardData; cl
         )}
         {children}
       </div>
+      {/* Efeito por cima de tudo (sem bloquear cliques), como um filtro animado */}
+      {p.effectSrc ? (
+        <CreatorEffect src={p.effectSrc} {...sanitizeMeta(p.effectMeta)} className="z-10" />
+      ) : fx && isCreatorFrame(fx) ? (
+        <CreatorEffect src={frameSrc(fx)} {...sanitizeMeta(p.effectMeta)} className="z-10" />
+      ) : (
+        fx && <span aria-hidden className={effectClass(fx)} style={{ zIndex: 10 }} />
+      )}
     </div>
   );
 }
