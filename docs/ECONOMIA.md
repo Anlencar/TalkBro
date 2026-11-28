@@ -1,13 +1,26 @@
 # Economia do TalkBro — BroCoins, Loja, Imperador e Impulsos
 
 ## Como funciona
-- **BroCoins** são moedas virtuais (sem valor de saque). Todo usuário ganha **150** de boas-vindas.
+- **BroCoins** são moedas virtuais. Conta nova começa com **0**; moedas só entram por compra (ou venda de molduras).
 - **Loja** (`/shop`): decorações de foto, efeitos de perfil e estilos de nome. Itens comprados ficam para sempre.
 - **TalkBro Imperador**: assinatura paga com BroCoins (30, 90 ou 365 dias). Libera nomes coloridos,
   itens exclusivos, selo de coroa e **2 impulsos de servidor** inclusos. Não renova sozinha.
 - **Impulsos**: 300 BroCoins por 30 dias (ou os 2 do Imperador). Níveis: 2 / 7 / 14 impulsos.
   Vantagens: mais emojis (30 → 60 → 120 → 250), áudio melhor nas salas (64 → 96 → 128 → 256 kbps),
   destaque no Descobrir e selo.
+
+## Molduras de criadores
+- Quem assina o Imperador de **3 meses ou 1 ano** pode criar molduras na aba **Loja → Criar**
+  (imagem quadrada com o meio transparente, PNG/WebP/GIF até 1 MB, preço de 50 a 5.000).
+- Toda moldura fica **em análise** até um administrador aprovar em `/admin`.
+- Em cada venda: **70%** para o criador e **30%** para a conta administradora (comissão).
+- Saque em dinheiro real dos ganhos ainda não existe: os ganhos ficam em BroCoins.
+
+## Administração
+- Administradores ficam na tabela `platform_admins` (sem escrita pelo app; só por SQL).
+  A conta de `quisofarm67@gmail.com` foi registrada na migração 0012.
+- Admin tem o Imperador permanente, itens oficiais de graça, impulsos de graça (permanentes),
+  recebe as comissões e acessa `/admin` (números e fila de molduras).
 
 ## Segurança
 - O saldo só muda por funções do banco (`wallet_apply`, `purchase_item`, `buy_premium`, `boost_server`).
