@@ -35,7 +35,7 @@ describe("linha do tempo (keyframes)", () => {
     expect(keys.length).toBe(8);
     expect(keys[0]!.t).toBe(0);
     const last = sanitizeKeys([{ t: 100, x: 999, y: -999, s: 10, r: 5000, o: 3 }])[0]!;
-    expect(last).toEqual({ t: 100, x: 50, y: -50, s: 3, r: 720, o: 1 });
+    expect(last).toEqual({ t: 100, x: 50, y: -50, s: 6, r: 720, o: 1 });
   });
 
   it("gera CSS só com números e nome estável", () => {
@@ -63,13 +63,13 @@ describe("linha do tempo (keyframes)", () => {
     expect(l.map((i) => i.n)).toEqual([1, 5]);
     expect(l[0]!.x).toBe(60);
     expect(l[0]!.y).toBe(-60);
-    expect(l[0]!.size).toBe(1.5);
+    expect(l[0]!.size).toBe(3);
     expect(l[0]!.r).toBe(360);
     expect(l[0]!.o).toBe(1);
     expect(l[0]!.spin).toBe(0);
     expect(l[0]!.label.length).toBe(30);
     expect(l[0]!.front).toBe(false);
-    expect(l[0]!.keys[1]!.s <= 3).toBe(true);
+    expect(l[0]!.keys[1]!.s <= 6).toBe(true);
     expect(sanitizeLayers(Array.from({ length: 9 }, (_, i) => ({ n: i + 1 }))).length).toBe(5);
     expect(sanitizeLayers("x")).toEqual([]);
     expect(sanitizeAnim({ layers: [{ n: 3 }] }).layers[0]!.n).toBe(3);
