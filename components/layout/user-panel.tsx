@@ -74,6 +74,7 @@ export function UserPanel() {
           size={34}
           presence={presence}
           decoration={visibleItem(profile.avatar_decoration, profile.premium_until)}
+          decorationMeta={profile.decoration_meta}
         />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-fg">{displayNameOf(profile)}</span>
