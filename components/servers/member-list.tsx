@@ -31,6 +31,8 @@ export async function MemberList({ serverId }: { serverId: string }) {
             effect={m.profile.profile_effect}
             nameStyle={m.profile.name_style}
             premiumUntil={m.profile.premium_until}
+            decorationMeta={m.profile.decoration_meta}
+            effectMeta={m.profile.effect_meta}
             isOwner={server?.owner_id === m.user_id}
           />
         ))}

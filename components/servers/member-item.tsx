@@ -32,6 +32,8 @@ interface Props {
   effect?: string | null;
   nameStyle?: string | null;
   premiumUntil?: string | null;
+  decorationMeta?: unknown;
+  effectMeta?: unknown;
 }
 
 const CARD_W = 300;
@@ -122,7 +124,7 @@ export function MemberItem(p: Props) {
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <Avatar src={p.avatarUrl} alt="" size={32} presence={p.presence} decoration={deco} />
+        <Avatar src={p.avatarUrl} alt="" size={32} presence={p.presence} decoration={deco} decorationMeta={p.decorationMeta} />
         <div className="min-w-0">
           <p className="flex items-center gap-1 truncate text-sm font-medium text-fg">
             <span className={cn("truncate", nameClass(nameStyle))}>{p.name}</span>
@@ -156,6 +158,8 @@ export function MemberItem(p: Props) {
                 effect: p.effect,
                 nameStyle: p.nameStyle,
                 premiumUntil: p.premiumUntil,
+                decorationMeta: p.decorationMeta,
+                effectMeta: p.effectMeta,
               }}
             >
               {!isMe && (
