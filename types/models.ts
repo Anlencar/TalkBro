@@ -19,6 +19,7 @@ export interface Profile {
   profile_effect?: string | null;
   name_style?: string | null;
   premium_until?: string | null;
+  creator_until?: string | null;
   created_at: string;
 }
 
@@ -30,6 +31,7 @@ export interface Server {
   icon_url: string | null;
   banner_url: string | null;
   is_public: boolean;
+  is_official?: boolean;
   member_count: number;
   created_at: string;
 }
