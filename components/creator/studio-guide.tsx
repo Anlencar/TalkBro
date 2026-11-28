@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Ban, Coins, Film, Gauge, Lightbulb, Palette, Scissors, Sparkles, Upload, Wand2 } from "lucide-react";
+import { Ban, Clock, Coins, Film, Gauge, Layers, Lightbulb, Palette, Scissors, Sparkles, Upload, Wand2 } from "lucide-react";
 import { CREATOR_LIMITS } from "@/lib/creator-anim";
 import { COIN_NAME, CREATOR_SHARE, TB_GIFT_ICON } from "@/lib/shop";
 
@@ -25,6 +25,16 @@ const STEPS = [
     text: "Comece por um pronto (Neon, Mágico, Arco-íris) e depois ajuste: girar, pulsar, flutuar, trocar de cores e estrelinhas.",
   },
   {
+    icon: Layers,
+    title: "Adicione assets",
+    text: "Coloque até 5 imagens extras (PNG, GIF ou WebP) por cima ou por trás da arte: estrelas, raios, um mascote seu. Cada camada tem posição, tamanho e giro próprios, e dá pra arrastar na prévia.",
+  },
+  {
+    icon: Clock,
+    title: "Keyframes",
+    text: "Na linha do tempo, marque pontos (0%, 50%, 100%…) e escolha em cada um a posição X/Y, o tamanho, a rotação e a visibilidade. A arte ou a camada passa de um ponto ao outro sozinha, em loop.",
+  },
+  {
     icon: Sparkles,
     title: "Confira e publique",
     text: "Veja na prévia em tamanho grande e pequeno, no fundo claro e escuro. Dê um nome legal, um preço justo e envie para análise.",
@@ -37,6 +47,8 @@ const TIPS = [
   "Contraste: contorno claro em arte escura (e vice-versa) aparece bem até nos tamanhos pequenos da lista de membros.",
   "Teste pequeno: olhe a prévia de 40px. Se ainda dá pra entender a moldura, está aprovada.",
   "Vídeo com fundo transparente: exporte em WebM (VP9 com canal alfa). Se for MP4 com fundo preto, use a mistura “Só o claro” nos efeitos.",
+  "Animaçãozinha da hora: use um asset por vez com a própria linha do tempo. Ex.: uma estrela que entra de fora (visibilidade 0% → 100%) e outra que gira atrás da arte.",
+  "Keyframe em 100% igual ao de 0% deixa o loop sem tranco.",
   "Loop perfeito: GIFs e vídeos que terminam igual ao começo ficam muito mais caprichados.",
   "Efeitos de perfil ficam por cima do cartão: use transparência entre 50% e 85% para não esconder o nome e a bio.",
 ];

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Crown, Film, ImagePlus, Moon, Sparkles, Sun, Wand2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpToLine, Crown, Film, ImagePlus, Layers as LayersIcon, Move, Moon, Plus, RotateCcw, Sparkles, Sun, Trash2, Wand2 } from "lucide-react";
 import { ProfileCard } from "@/components/profile/profile-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,18 @@ import {
   CREATOR_MAX_BYTES,
   CREATOR_TYPES,
   DEFAULT_ANIM,
+  DEFAULT_KEY,
+  KEY_PRESETS,
+  LAYER_MAX_BYTES,
+  LAYER_TYPES,
+  MAX_KEYFRAMES,
+  MAX_LAYERS,
   mediaOf,
+  newLayer,
+  type Layer,
   type Blend,
+  type Ease,
+  type Keyframe,
   type CreatorAnim,
   type CreatorMedia,
 } from "@/lib/creator-anim";
@@ -185,6 +195,251 @@ function Section({ step, title, children }: { step: number; title: string; child
 }
 
 /* ------------------------------------------------------------------ */
+/* Linha do tempo (keyframes)                                           */
+/* ------------------------------------------------------------------ */
+
+type Track = Pick<CreatorAnim, "keys" | "keyDur" | "keyEase">;
+
+function Timeline({ anim, onChange }: { anim: Track; onChange: (patch: Partial<Track>) => void }) {
+  const [sel, setSel] = useState(0);
+  const keys = anim.keys;
+  const cur = keys[sel];
+
+  const setKeys = (next: Keyframe[], select?: number) => {
+    const sorted = [...next].sort((a, b) => a.t - b.t);
+    onChange({ keys: sorted });
+    if (select !== undefined) setSel(Math.max(0, sorted.indexOf(next[select]!)));
+  };
+
+  const add = () => {
+    if (keys.length >= MAX_KEYFRAMES) return;
+    if (keys.length === 0) {
+      setKeys([{ t: 0, ...DEFAULT_KEY }, { t: 100, ...DEFAULT_KEY }], 1);
+      return;
+    }
+    // Novo ponto no maior espaço vazio, copiando o ponto selecionado
+    let gapAt = 50;
+    let best = -1;
+    const pts = [0, ...keys.map((k) => k.t), 100];
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (pts[i + 1]! - pts[i]! > best) {
+        best = pts[i + 1]! - pts[i]!;
+        gapAt = Math.round((pts[i]! + pts[i + 1]!) / 2);
+      }
+    }
+    const base = cur ?? { t: 0, ...DEFAULT_KEY };
+    const nk = { ...base, t: gapAt };
+    const next = [...keys, nk];
+    setKeys(next, next.length - 1);
+  };
+
+  const update = (patch: Partial<Keyframe>) => {
+    if (!cur) return;
+    const next = keys.map((k, i) => (i === sel ? { ...k, ...patch } : k));
+    const edited = next[sel]!;
+    const sorted = [...next].sort((a, b) => a.t - b.t);
+    onChange({ keys: sorted });
+    setSel(sorted.indexOf(edited));
+  };
+
+  const remove = () => {
+    if (!cur) return;
+    const next = keys.filter((_, i) => i !== sel);
+    onChange({ keys: next.length < 2 ? [] : next });
+    setSel(0);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-faint">Prontos</p>
+        <div className="flex flex-wrap gap-1.5">
+          {KEY_PRESETS.map((p) => (
+            <Chip
+              key={p.id}
+              active={false}
+              onClick={() => {
+                onChange({ keys: p.keys.map((k) => ({ ...k })), keyDur: p.dur, keyEase: p.ease });
+                setSel(0);
+              }}
+            >
+              {p.label}
+            </Chip>
+          ))}
+          {keys.length > 0 && (
+            <Chip active={false} onClick={() => onChange({ keys: [] })}>
+              Limpar
+            </Chip>
+          )}
+        </div>
+      </div>
+
+      {/* Barra da linha do tempo */}
+      <div>
+        <div className="relative h-12 rounded-2xl bg-surface-2">
+          <div className="absolute inset-x-4 top-1/2 h-1 -translate-y-1/2 rounded-full bg-surface-3" />
+          {[0, 25, 50, 75, 100].map((t) => (
+            <span key={t} className="absolute bottom-0.5 -translate-x-1/2 text-[9px] text-faint" style={{ left: `calc(1rem + (100% - 2rem) * ${t / 100})` }}>
+              {t}%
+            </span>
+          ))}
+          {keys.map((k, i) => (
+            <button
+              key={`${i}-${k.t}`}
+              type="button"
+              onClick={() => setSel(i)}
+              className={cn(
+                "absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[4px] border-2 transition",
+                i === sel ? "border-white bg-accent shadow-glow" : "border-accent bg-surface hover:bg-accent/40",
+              )}
+              style={{ left: `calc(1rem + (100% - 2rem) * ${k.t / 100})` }}
+              aria-label={`Keyframe em ${k.t}%`}
+              title={`${k.t}%`}
+            />
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant="secondary" onClick={add} disabled={keys.length >= MAX_KEYFRAMES}>
+            <Plus className="h-4 w-4" /> {keys.length === 0 ? "Começar linha do tempo" : "Adicionar keyframe"}
+          </Button>
+          {cur && (
+            <Button type="button" size="sm" variant="ghost" onClick={remove}>
+              <Trash2 className="h-4 w-4" /> Apagar este
+            </Button>
+          )}
+          <span className="text-xs text-faint">
+            {keys.length}/{MAX_KEYFRAMES} pontos
+          </span>
+        </div>
+      </div>
+
+      {keys.length >= 2 && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Slider label="Duração do ciclo" value={anim.keyDur} min={0.3} max={30} step={0.1} onChange={(v) => onChange({ keyDur: v })} format={(v) => `${v.toFixed(1)}s`} />
+          <div>
+            <p className="mb-1 text-xs font-semibold text-muted">Suavidade</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["ease-in-out", "Suave"],
+                  ["linear", "Constante"],
+                  ["ease-in", "Acelerando"],
+                  ["ease-out", "Freando"],
+                ] as [Ease, string][]
+              ).map(([e, l]) => (
+                <Chip key={e} active={anim.keyEase === e} onClick={() => onChange({ keyEase: e })}>
+                  {l}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {cur && (
+        <div className="space-y-3 rounded-2xl border border-accent/40 bg-accent/5 p-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">Keyframe selecionado</p>
+          <Slider label="Momento" value={cur.t} min={0} max={100} step={1} onChange={(v) => update({ t: v })} format={(v) => `${v}%`} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Slider label="Posição X" value={cur.x} min={-50} max={50} step={0.5} onChange={(v) => update({ x: v })} format={(v) => `${v}%`} />
+            <Slider label="Posição Y" value={cur.y} min={-50} max={50} step={0.5} onChange={(v) => update({ y: v })} format={(v) => `${v}%`} />
+            <Slider label="Tamanho" value={cur.s} min={0.2} max={3} step={0.01} onChange={(v) => update({ s: v })} format={(v) => `${Math.round(v * 100)}%`} />
+            <Slider label="Rotação" value={cur.r} min={-720} max={720} step={5} onChange={(v) => update({ r: v })} format={(v) => `${v}°`} />
+            <Slider label="Visibilidade" value={cur.o} min={0} max={1} step={0.05} onChange={(v) => update({ o: v })} format={(v) => `${Math.round(v * 100)}%`} />
+          </div>
+        </div>
+      )}
+      {keys.length === 0 && (
+        <p className="text-xs text-faint">
+          Keyframes são pontos no tempo: em cada ponto você escolhe posição, tamanho, rotação e visibilidade, e a arte se move
+          sozinha de um ponto para o outro, em loop.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Camadas                                                              */
+/* ------------------------------------------------------------------ */
+
+function TargetBadge({ label, onMain }: { label: string; onMain?: () => void }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+      <span className="flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-1 font-semibold text-accent">
+        <LayersIcon className="h-3.5 w-3.5" /> Editando: {label}
+      </span>
+      {onMain && (
+        <button type="button" onClick={onMain} className="text-muted hover:text-fg hover:underline">
+          voltar para a arte principal
+        </button>
+      )}
+    </div>
+  );
+}
+
+function LayerRow({
+  l,
+  src,
+  active,
+  onSelect,
+  onChange,
+  onRemove,
+  onMove,
+}: {
+  l: Layer;
+  src: string | null | undefined;
+  active: boolean;
+  onSelect: () => void;
+  onChange: (p: Partial<Layer>) => void;
+  onRemove: () => void;
+  onMove: (dir: -1 | 1) => void;
+}) {
+  return (
+    <div
+      onClick={onSelect}
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-2xl border p-2 transition",
+        active ? "border-accent bg-accent/10" : "border-line hover:border-faint",
+      )}
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-3 [background-image:repeating-conic-gradient(#0000_0_25%,#ffffff12_0_50%)] [background-size:10px_10px]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- prévia local */}
+        {src && <img src={src} alt="" className="h-full w-full object-contain" />}
+      </span>
+      <input
+        value={l.label}
+        maxLength={30}
+        onClick={(e) => e.stopPropagation()}
+        onFocus={onSelect}
+        onChange={(e) => onChange({ label: e.target.value })}
+        className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-0.5 text-sm font-semibold outline-none focus:bg-surface-2"
+        aria-label="Nome da camada"
+      />
+      <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          onClick={() => onChange({ front: !l.front })}
+          className="rounded-lg px-2 py-1 text-[11px] font-semibold text-muted hover:bg-surface-3 hover:text-fg"
+          title={l.front ? "Está na frente da arte. Clique para mandar para trás." : "Está atrás da arte. Clique para trazer para a frente."}
+        >
+          {l.front ? "Na frente" : "Atrás"}
+        </button>
+        <button type="button" onClick={() => onMove(1)} className="rounded-lg p-1.5 text-muted hover:bg-surface-3 hover:text-fg" title="Subir camada" aria-label="Subir camada">
+          <ArrowUpToLine className="h-3.5 w-3.5" />
+        </button>
+        <button type="button" onClick={() => onMove(-1)} className="rounded-lg p-1.5 text-muted hover:bg-surface-3 hover:text-fg" title="Descer camada" aria-label="Descer camada">
+          <ArrowDownToLine className="h-3.5 w-3.5" />
+        </button>
+        <button type="button" onClick={onRemove} className="rounded-lg p-1.5 text-muted hover:bg-danger/15 hover:text-danger" title="Apagar camada" aria-label="Apagar camada">
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Editor                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -205,6 +460,19 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
   const [price, setPrice] = useState(200);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [saving, setSaving] = useState(false);
+  const drag = useRef<{ x: number; y: number; ax: number; ay: number } | null>(null);
+  const assetInput = useRef<HTMLInputElement>(null);
+  /** Arquivos locais das camadas (o n de cada uma é o mesmo de anim.layers) */
+  const [assets, setAssets] = useState<{ n: number; file: File; url: string }[]>([]);
+  /** 0 = arte principal; 1..5 = camada */
+  const [target, setTarget] = useState(0);
+  const layer = target ? anim.layers.find((l) => l.n === target) : undefined;
+  const assetsRef = useRef(assets);
+  useEffect(() => {
+    assetsRef.current = assets;
+  }, [assets]);
+  useEffect(() => () => assetsRef.current.forEach((a) => URL.revokeObjectURL(a.url)), []);
+  const layerSrcs = Array.from({ length: MAX_LAYERS }, (_, i) => assets.find((a) => a.n === i + 1)?.url ?? null);
 
   const isStatic = !!file && file.type !== "image/gif" && media === "image";
 
@@ -258,8 +526,55 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
   };
 
   const set = <K extends keyof CreatorAnim>(k: K, v: CreatorAnim[K]) => setAnim((a) => ({ ...a, [k]: v }));
+  const setLayer = (n: number, patch: Partial<Layer>) =>
+    setAnim((a) => ({ ...a, layers: a.layers.map((l) => (l.n === n ? { ...l, ...patch } : l)) }));
+
+  const addAsset = (f: File | undefined) => {
+    if (!f) return;
+    if (!LAYER_TYPES.includes(f.type)) return toast.error("Asset recusado", "Use PNG, GIF ou WebP (de preferência com fundo transparente).");
+    if (f.size > LAYER_MAX_BYTES) return toast.error("Asset muito grande", "Cada asset pode ter até 1 MB.");
+    const used = new Set(anim.layers.map((l) => l.n));
+    const n = [1, 2, 3, 4, 5].find((i) => !used.has(i));
+    if (!n) return toast.error("Limite de camadas", `No máximo ${MAX_LAYERS} assets por criação.`);
+    const label = f.name.replace(/\.[^.]+$/, "").slice(0, 30) || `Asset ${n}`;
+    setAssets((a) => [...a, { n, file: f, url: URL.createObjectURL(f) }]);
+    setAnim((a) => ({ ...a, layers: [...a.layers, newLayer(n, label)] }));
+    setTarget(n);
+  };
+
+  const removeAsset = (n: number) => {
+    setAssets((a) => {
+      a.filter((x) => x.n === n).forEach((x) => URL.revokeObjectURL(x.url));
+      return a.filter((x) => x.n !== n);
+    });
+    setAnim((a) => ({ ...a, layers: a.layers.filter((l) => l.n !== n) }));
+    if (target === n) setTarget(0);
+  };
+
+  const moveLayer = (n: number, dir: -1 | 1) =>
+    setAnim((a) => {
+      const i = a.layers.findIndex((l) => l.n === n);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= a.layers.length) return a;
+      const next = [...a.layers];
+      [next[i], next[j]] = [next[j]!, next[i]!];
+      return { ...a, layers: next };
+    });
   const applyPreset = (p: Partial<CreatorAnim>) =>
-    setAnim((a) => ({ ...DEFAULT_ANIM, scale: a.scale, opacity: a.opacity, blend: a.blend, glowColor: a.glowColor, ...p }));
+    setAnim((a) => ({
+      ...DEFAULT_ANIM,
+      scale: a.scale,
+      opacity: a.opacity,
+      blend: a.blend,
+      glowColor: a.glowColor,
+      x: a.x,
+      y: a.y,
+      zoom: a.zoom,
+      keys: a.keys,
+      keyDur: a.keyDur,
+      keyEase: a.keyEase,
+      ...p,
+    }));
 
   const validPrice = Number.isInteger(price) && price >= FRAME_PRICE_MIN && price <= FRAME_PRICE_MAX;
   const blocked =
@@ -279,13 +594,19 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
       p_description: description.trim(),
       p_price: price,
       p_media: media,
-      p_anim: compactAnim(anim),
+      p_anim: compactAnim({ ...anim, layers: anim.layers.filter((l) => assets.some((a) => a.n === l.n)) }),
     });
     if (error || typeof id !== "string") {
       setSaving(false);
       return toast.error("Não foi possível publicar", friendlyError(error));
     }
-    const up = await supabase.storage.from("frames").upload(id, output, { contentType, cacheControl: "31536000" });
+    let up = await supabase.storage.from("frames").upload(id, output, { contentType, cacheControl: "31536000" });
+    for (const l of anim.layers) {
+      if (up.error) break;
+      const a = assets.find((x) => x.n === l.n);
+      if (!a) continue;
+      up = await supabase.storage.from("frames").upload(`${id}__${l.n}`, a.file, { contentType: a.file.type, cacheControl: "31536000" });
+    }
     setSaving(false);
     if (up.error) {
       await supabase.rpc("remove_frame", { p_item: id });
@@ -293,6 +614,10 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
     }
     toast.success("Enviado para análise!", "Assim que for aprovado, aparece na loja.");
     setFile(null);
+    assets.forEach((a) => URL.revokeObjectURL(a.url));
+    setAssets([]);
+    setAnim((a) => ({ ...a, layers: [] }));
+    setTarget(0);
     setName("");
     setDescription("");
     if (input.current) input.current.value = "";
@@ -393,7 +718,61 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
           )}
         </Section>
 
-        <Section step={3} title="Anime">
+        <Section step={3} title="Camadas e assets">
+          <p className="mb-3 text-xs text-faint">
+            Adicione imagens extras (estrelas, raios, um bichinho, um texto…) por cima ou por baixo da arte. Cada camada tem
+            posição, tamanho, giro e linha do tempo próprios. Clique numa camada para editar ela nas etapas 5 e 6.
+          </p>
+          <div className="space-y-1.5">
+            {[...anim.layers].reverse().filter((l) => l.front).map((l) => (
+              <LayerRow key={l.n} l={l} src={layerSrcs[l.n - 1]} active={target === l.n} onSelect={() => setTarget(l.n)} onChange={(p) => setLayer(l.n, p)} onRemove={() => removeAsset(l.n)} onMove={(d) => moveLayer(l.n, d)} />
+            ))}
+            <button
+              type="button"
+              onClick={() => setTarget(0)}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-2xl border p-2 text-left transition",
+                target === 0 ? "border-accent bg-accent/10" : "border-line hover:border-faint",
+              )}
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-3">
+                {previewUrl && media !== "video" ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- prévia local
+                  <img src={previewUrl} alt="" className="h-full w-full object-contain" />
+                ) : (
+                  <ImagePlus className="h-4 w-4 text-faint" />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Arte principal</span>
+                <span className="block text-xs text-muted">{file ? file.name : "Ainda sem arquivo (etapa 2)"}</span>
+              </span>
+            </button>
+            {[...anim.layers].reverse().filter((l) => !l.front).map((l) => (
+              <LayerRow key={l.n} l={l} src={layerSrcs[l.n - 1]} active={target === l.n} onSelect={() => setTarget(l.n)} onChange={(p) => setLayer(l.n, p)} onRemove={() => removeAsset(l.n)} onMove={(d) => moveLayer(l.n, d)} />
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button type="button" size="sm" variant="secondary" onClick={() => assetInput.current?.click()} disabled={anim.layers.length >= MAX_LAYERS}>
+              <Plus className="h-4 w-4" /> Adicionar asset
+            </Button>
+            <span className="text-xs text-faint">
+              {anim.layers.length}/{MAX_LAYERS} · PNG, GIF ou WebP até 1 MB cada
+            </span>
+            <input
+              ref={assetInput}
+              type="file"
+              accept={LAYER_TYPES.join(",")}
+              className="hidden"
+              onChange={(e) => {
+                addAsset(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </div>
+        </Section>
+
+        <Section step={4} title="Anime a arte principal">
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-faint">Prontos</p>
           <div className="mb-4 flex flex-wrap gap-1.5">
             {ANIM_PRESETS.map((p) => (
@@ -417,9 +796,7 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
               Cor do brilho
               <input type="color" value={anim.glowColor} onChange={(e) => set("glowColor", e.target.value)} className="h-7 w-10 cursor-pointer rounded border border-line bg-transparent" />
             </label>
-            {kind === "decoration" ? (
-              <Slider label="Tamanho da moldura" value={anim.scale} min={1.05} max={1.7} step={0.01} onChange={(v) => set("scale", v)} format={(v) => `${Math.round(v * 100)}%`} />
-            ) : (
+            {kind === "effect" && (
               <>
                 <Slider label="Transparência" value={anim.opacity} min={0.15} max={1} step={0.05} onChange={(v) => set("opacity", v)} format={(v) => `${Math.round(v * 100)}%`} />
                 <div>
@@ -452,7 +829,53 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
           </div>
         </Section>
 
-        <Section step={4} title="Publique na loja">
+        <Section step={5} title="Posição e tamanho">
+          <TargetBadge label={layer ? layer.label : "Arte principal"} onMain={layer ? () => setTarget(0) : undefined} />
+          <p className="mb-3 flex items-center gap-1.5 text-xs text-faint">
+            <Move className="h-3.5 w-3.5" /> Dica: dá pra arrastar {layer ? "a camada" : "a arte"} direto na prévia.
+          </p>
+          {layer ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Slider label="Posição X" value={layer.x} min={-60} max={60} step={0.5} onChange={(v) => setLayer(layer.n, { x: v })} format={(v) => `${v}%`} />
+              <Slider label="Posição Y" value={layer.y} min={-60} max={60} step={0.5} onChange={(v) => setLayer(layer.n, { y: v })} format={(v) => `${v}%`} />
+              <Slider label="Tamanho" value={layer.size} min={0.05} max={1.5} step={0.01} onChange={(v) => setLayer(layer.n, { size: v })} format={(v) => `${Math.round(v * 100)}%`} />
+              <Slider label="Rotação" value={layer.r} min={-360} max={360} step={1} onChange={(v) => setLayer(layer.n, { r: v })} format={(v) => `${v}°`} />
+              <Slider label="Visibilidade" value={layer.o} min={0} max={1} step={0.05} onChange={(v) => setLayer(layer.n, { o: v })} format={(v) => `${Math.round(v * 100)}%`} />
+              <Slider label="Girar sem parar" value={layer.spin} min={0} max={60} step={1} onChange={(v) => setLayer(layer.n, { spin: v })} format={(v) => (v ? `${v}s por volta` : "parado")} />
+              <div className="flex items-end">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setLayer(layer.n, { x: 0, y: 0, r: 0 })}>
+                  <RotateCcw className="h-4 w-4" /> Centralizar
+                </Button>
+              </div>
+            </div>
+          ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Slider label="Posição X" value={anim.x} min={-50} max={50} step={0.5} onChange={(v) => set("x", v)} format={(v) => `${v}%`} />
+            <Slider label="Posição Y" value={anim.y} min={-50} max={50} step={0.5} onChange={(v) => set("y", v)} format={(v) => `${v}%`} />
+            {kind === "decoration" ? (
+              <Slider label="Tamanho" value={anim.scale} min={1.05} max={1.7} step={0.01} onChange={(v) => set("scale", v)} format={(v) => `${Math.round(v * 100)}%`} />
+            ) : (
+              <Slider label="Zoom" value={anim.zoom} min={0.3} max={3} step={0.01} onChange={(v) => set("zoom", v)} format={(v) => `${Math.round(v * 100)}%`} />
+            )}
+            <div className="flex items-end">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setAnim((a) => ({ ...a, x: 0, y: 0, zoom: 1, scale: DEFAULT_ANIM.scale }))}>
+                <RotateCcw className="h-4 w-4" /> Centralizar
+              </Button>
+            </div>
+          </div>
+          )}
+        </Section>
+
+        <Section step={6} title="Linha do tempo (keyframes)">
+          <TargetBadge label={layer ? layer.label : "Arte principal"} onMain={layer ? () => setTarget(0) : undefined} />
+          {layer ? (
+            <Timeline key={`l${layer.n}`} anim={layer} onChange={(patch) => setLayer(layer.n, patch)} />
+          ) : (
+            <Timeline key="main" anim={anim} onChange={(patch) => setAnim((a) => ({ ...a, ...patch }))} />
+          )}
+        </Section>
+
+        <Section step={7} title="Publique na loja">
           {quota && !quota.creator ? (
             <div className="rounded-2xl bg-accent/10 p-4 text-sm">
               <p className="flex items-center gap-2 font-semibold">
@@ -507,14 +930,42 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
             {light ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />} Fundo {light ? "escuro" : "claro"}
           </button>
         </div>
-        <div className={cn("flex items-end justify-center gap-8 rounded-3xl p-8", light ? "bg-zinc-100" : "bg-surface-2")}>
+        <div
+          className={cn(
+            "flex touch-none select-none items-end justify-center gap-8 rounded-3xl p-8",
+            light ? "bg-zinc-100" : "bg-surface-2",
+            file && (kind === "decoration" || layer) && "cursor-move",
+          )}
+          onPointerDown={(e) => {
+            if (!file || (kind !== "decoration" && !layer)) return;
+            (e.currentTarget as Element).setPointerCapture(e.pointerId);
+            drag.current = layer
+              ? { x: e.clientX, y: e.clientY, ax: layer.x, ay: layer.y }
+              : { x: e.clientX, y: e.clientY, ax: anim.x, ay: anim.y };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            const px = kind === "decoration" ? 112 * anim.scale : 300; // tamanho da área na prévia grande
+            const lim = layer ? 60 : 50;
+            const nx = Math.max(-lim, Math.min(lim, d.ax + ((e.clientX - d.x) / px) * 100));
+            const ny = Math.max(-lim, Math.min(lim, d.ay + ((e.clientY - d.y) / px) * 100));
+            const pos = { x: Math.round(nx * 2) / 2, y: Math.round(ny * 2) / 2 };
+            if (layer) setLayer(layer.n, pos);
+            else setAnim((a) => ({ ...a, ...pos }));
+          }}
+          onPointerUp={() => (drag.current = null)}
+          onPointerCancel={() => (drag.current = null)}
+        >
           {kind === "decoration" ? (
             <>
-              <Avatar src={profile.avatar_url} alt="" size={112} decorationSrc={previewUrl} decorationMeta={meta} />
-              <Avatar src={profile.avatar_url} alt="" size={40} decorationSrc={previewUrl} decorationMeta={meta} />
+              <Avatar src={profile.avatar_url} alt="" size={112} decorationSrc={previewUrl} decorationMeta={meta} decorationLayerSrcs={layerSrcs} />
+              <Avatar src={profile.avatar_url} alt="" size={40} decorationSrc={previewUrl} decorationMeta={meta} decorationLayerSrcs={layerSrcs} />
             </>
           ) : (
-            <p className="text-center text-xs text-muted">O efeito aparece no cartão abaixo.</p>
+            <p className="text-center text-xs text-muted">
+              O efeito aparece no cartão abaixo.{layer ? " Arraste aqui para mover a camada selecionada." : ""}
+            </p>
           )}
         </div>
         <ProfileCard
@@ -532,6 +983,7 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
             decorationMeta: meta,
             effectSrc: kind === "effect" ? previewUrl : null,
             effectMeta: meta,
+            layerSrcs,
           }}
         />
         {!file && <p className="text-center text-xs text-faint">Envie uma arte para ver a prévia.</p>}
