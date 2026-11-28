@@ -70,7 +70,7 @@ async function processPhoto(file: File, kind: Kind, p: PhotoParams): Promise<Blo
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
 
-  // Imagem "cobrindo" a área, com zoom a partir do centro
+  // Imagem "cobrindo" a área, com zoom a partir do centro (abaixo de 1x ela encolhe e sobra transparente)
   const scale = Math.max(W / bmp.width, H / bmp.height) * p.zoom;
   const dw = bmp.width * scale;
   const dh = bmp.height * scale;
@@ -151,7 +151,22 @@ function Slider({
     <label className="block">
       <span className="mb-1 flex justify-between text-xs font-semibold text-muted">
         {label}
-        <span className="text-faint">{format ? format(value) : value}</span>
+        <span className="flex items-center gap-1.5 text-faint">
+          {format ? format(value) : value}
+          <input
+            type="number"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            aria-label={`${label} (valor exato)`}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (e.target.value !== "" && Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v)));
+            }}
+            className="w-16 rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-right text-[11px] text-fg outline-none focus:border-accent"
+          />
+        </span>
       </span>
       <input
         type="range"
@@ -343,7 +358,7 @@ function Timeline({ anim, onChange }: { anim: Track; onChange: (patch: Partial<T
           <div className="grid gap-3 sm:grid-cols-2">
             <Slider label="Posição X" value={cur.x} min={-50} max={50} step={0.5} onChange={(v) => update({ x: v })} format={(v) => `${v}%`} />
             <Slider label="Posição Y" value={cur.y} min={-50} max={50} step={0.5} onChange={(v) => update({ y: v })} format={(v) => `${v}%`} />
-            <Slider label="Tamanho" value={cur.s} min={0.2} max={3} step={0.01} onChange={(v) => update({ s: v })} format={(v) => `${Math.round(v * 100)}%`} />
+            <Slider label="Tamanho" value={cur.s} min={0.05} max={6} step={0.01} onChange={(v) => update({ s: v })} format={(v) => `${Math.round(v * 100)}%`} />
             <Slider label="Rotação" value={cur.r} min={-720} max={720} step={5} onChange={(v) => update({ r: v })} format={(v) => `${v}°`} />
             <Slider label="Visibilidade" value={cur.o} min={0} max={1} step={0.05} onChange={(v) => update({ o: v })} format={(v) => `${Math.round(v * 100)}%`} />
           </div>
@@ -685,7 +700,7 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
               </div>
               {photo.mode !== "asis" && (
                 <>
-                  <Slider label="Zoom na foto" value={photo.zoom} min={1} max={3} step={0.05} onChange={(v) => setPhoto((p) => ({ ...p, zoom: v }))} format={(v) => `${v.toFixed(1)}x`} />
+                  <Slider label="Zoom na foto" value={photo.zoom} min={0.1} max={5} step={0.05} onChange={(v) => setPhoto((p) => ({ ...p, zoom: v }))} format={(v) => `${v.toFixed(1)}x`} />
                   {photo.mode === "ring" && (
                     <Slider
                       label="Espessura do anel"
@@ -713,7 +728,7 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
           )}
           {isStatic && kind === "effect" && (
             <div className="mt-4 rounded-2xl bg-surface-2 p-3">
-              <Slider label="Zoom na foto" value={photo.zoom} min={1} max={3} step={0.05} onChange={(v) => setPhoto((p) => ({ ...p, zoom: v }))} format={(v) => `${v.toFixed(1)}x`} />
+              <Slider label="Zoom na foto" value={photo.zoom} min={0.1} max={5} step={0.05} onChange={(v) => setPhoto((p) => ({ ...p, zoom: v }))} format={(v) => `${v.toFixed(1)}x`} />
             </div>
           )}
         </Section>
@@ -838,7 +853,7 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
             <div className="grid gap-4 sm:grid-cols-2">
               <Slider label="Posição X" value={layer.x} min={-60} max={60} step={0.5} onChange={(v) => setLayer(layer.n, { x: v })} format={(v) => `${v}%`} />
               <Slider label="Posição Y" value={layer.y} min={-60} max={60} step={0.5} onChange={(v) => setLayer(layer.n, { y: v })} format={(v) => `${v}%`} />
-              <Slider label="Tamanho" value={layer.size} min={0.05} max={1.5} step={0.01} onChange={(v) => setLayer(layer.n, { size: v })} format={(v) => `${Math.round(v * 100)}%`} />
+              <Slider label="Tamanho" value={layer.size} min={0.01} max={3} step={0.01} onChange={(v) => setLayer(layer.n, { size: v })} format={(v) => `${Math.round(v * 100)}%`} />
               <Slider label="Rotação" value={layer.r} min={-360} max={360} step={1} onChange={(v) => setLayer(layer.n, { r: v })} format={(v) => `${v}°`} />
               <Slider label="Visibilidade" value={layer.o} min={0} max={1} step={0.05} onChange={(v) => setLayer(layer.n, { o: v })} format={(v) => `${Math.round(v * 100)}%`} />
               <Slider label="Girar sem parar" value={layer.spin} min={0} max={60} step={1} onChange={(v) => setLayer(layer.n, { spin: v })} format={(v) => (v ? `${v}s por volta` : "parado")} />
@@ -853,9 +868,9 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
             <Slider label="Posição X" value={anim.x} min={-50} max={50} step={0.5} onChange={(v) => set("x", v)} format={(v) => `${v}%`} />
             <Slider label="Posição Y" value={anim.y} min={-50} max={50} step={0.5} onChange={(v) => set("y", v)} format={(v) => `${v}%`} />
             {kind === "decoration" ? (
-              <Slider label="Tamanho" value={anim.scale} min={1.05} max={1.7} step={0.01} onChange={(v) => set("scale", v)} format={(v) => `${Math.round(v * 100)}%`} />
+              <Slider label="Tamanho" value={anim.scale} min={0.3} max={3} step={0.01} onChange={(v) => set("scale", v)} format={(v) => `${Math.round(v * 100)}%`} />
             ) : (
-              <Slider label="Zoom" value={anim.zoom} min={0.3} max={3} step={0.01} onChange={(v) => set("zoom", v)} format={(v) => `${Math.round(v * 100)}%`} />
+              <Slider label="Zoom" value={anim.zoom} min={0.05} max={5} step={0.01} onChange={(v) => set("zoom", v)} format={(v) => `${Math.round(v * 100)}%`} />
             )}
             <div className="flex items-end">
               <Button type="button" size="sm" variant="ghost" onClick={() => setAnim((a) => ({ ...a, x: 0, y: 0, zoom: 1, scale: DEFAULT_ANIM.scale }))}>
