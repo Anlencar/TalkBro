@@ -36,10 +36,12 @@ interface AvatarProps {
   decorationMeta?: unknown;
   /** Prévia no estúdio: arquivo local ainda não publicado */
   decorationSrc?: string | null;
+  /** Prévia no estúdio: camadas locais */
+  decorationLayerSrcs?: (string | null)[];
   className?: string;
 }
 
-export function Avatar({ src, alt, size = 40, presence, speaking, decoration, decorationMeta, decorationSrc, className }: AvatarProps) {
+export function Avatar({ src, alt, size = 40, presence, speaking, decoration, decorationMeta, decorationSrc, decorationLayerSrcs, className }: AvatarProps) {
   const dot = Math.max(10, Math.round(size * 0.3));
   const ring = Math.max(2, Math.round(size / 22));
   return (
@@ -62,7 +64,7 @@ export function Avatar({ src, alt, size = 40, presence, speaking, decoration, de
         unoptimized={!!src}
       />
       {decorationSrc ? (
-        <CreatorFrame src={decorationSrc} {...sanitizeMeta(decorationMeta)} />
+        <CreatorFrame src={decorationSrc} {...sanitizeMeta(decorationMeta)} layerSrcs={decorationLayerSrcs} />
       ) : isCreatorFrame(decoration) ? (
         <CreatorFrame src={frameSrc(decoration)} {...sanitizeMeta(decorationMeta)} />
       ) : decoration && (
