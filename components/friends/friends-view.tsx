@@ -161,7 +161,7 @@ function FriendRow({ friend: f }: { friend: FriendProfile }) {
   const iconBtn = "rounded-full bg-surface-2 p-2.5 text-muted transition hover:bg-surface-3 hover:text-fg disabled:opacity-40";
   return (
     <li className="flex items-center gap-3 px-4 py-3">
-      <Avatar src={f.avatar_url} alt="" size={40} presence={presenceOf(f)} decoration={deco} />
+      <Avatar src={f.avatar_url} alt="" size={40} presence={presenceOf(f)} decoration={deco} decorationMeta={f.decoration_meta} />
       <div className="min-w-0 flex-1">
         <p className={cn("truncate font-semibold", nameClass(style))}>{name}</p>
         <p className="truncate text-xs text-muted">{f.custom_status || `@${f.username}`}</p>
