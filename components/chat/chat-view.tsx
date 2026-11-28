@@ -10,7 +10,7 @@ import { useChat } from "@/hooks/use-chat";
 import { encodeServerEmojis, type ServerEmoji } from "@/lib/chat/emojis";
 import { encodeMentions, formatDay, isGrouped } from "@/lib/chat/format";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { ChatInitialData, ChatMessage, ChatPermissions, ChatProfile, ChatScope } from "@/types/chat";
+import { CHAT_PROFILE_COLUMNS, type ChatInitialData, type ChatMessage, type ChatPermissions, type ChatProfile, type ChatScope } from "@/types/chat";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 
@@ -50,7 +50,7 @@ export function ChatView({ scope, initial, me, members, permissions, placeholder
     if (!missing.length) return;
     void getSupabaseBrowserClient()
       .from("profiles")
-      .select("id, username, display_name, avatar_url")
+      .select(CHAT_PROFILE_COLUMNS)
       .in("id", missing.slice(0, 100))
       .then(({ data }) => {
         if (!data?.length) return;

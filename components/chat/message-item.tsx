@@ -2,12 +2,16 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2, Paperclip, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from "lucide-react";
+import { BotBadge } from "@/components/profile/profile-card";
+import { ProfilePopover } from "@/components/profile/profile-popover";
 import { Avatar } from "@/components/ui/avatar";
 import { TB_EMOJIS, tbEmojiCode, tbEmojiSrc, UNICODE_EMOJIS } from "@/lib/chat/emojis";
 import { formatDateTime, formatTime } from "@/lib/chat/format";
+import { nameClass, visibleItem } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import type { ChatAttachment, ChatMessage, ChatProfile, ChatReaction } from "@/types/chat";
 import { AttachmentView } from "./attachment-view";
+import { EmbedList } from "./embed-view";
 import { InlineContent, MessageContent } from "./message-content";
 
 export interface MessageItemProps {
@@ -100,14 +104,29 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
       {/* Avatar (só para os outros, no início do grupo) */}
       {!mine && (
         <div className="w-9 shrink-0 pt-5">
-          {showHeader && <Avatar src={author?.avatar_url} alt="" size={36} />}
+          {showHeader && (
+            <ProfilePopover userId={m.author_id} className="rounded-full" label={`Ver perfil de ${name}`}>
+              <Avatar
+                src={author?.avatar_url}
+                alt=""
+                size={36}
+                decoration={visibleItem(author?.avatar_decoration, author?.premium_until)}
+                decorationMeta={author?.decoration_meta}
+              />
+            </ProfilePopover>
+          )}
         </div>
       )}
 
       <div className={cn("flex min-w-0 max-w-[min(42rem,85%)] flex-col", mine ? "items-end" : "items-start")}>
         {showHeader && (
           <div className={cn("mb-1 flex items-baseline gap-2 px-1", mine && "flex-row-reverse")}>
-            {!mine && <span className="text-sm font-semibold text-fg">{name}</span>}
+            {!mine && (
+              <ProfilePopover userId={m.author_id} className="flex items-center gap-1.5 hover:underline">
+                <span className={cn("text-sm font-semibold text-fg", nameClass(visibleItem(author?.name_style, author?.premium_until)))}>{name}</span>
+                {author?.is_bot && <BotBadge />}
+              </ProfilePopover>
+            )}
             <time className="text-[11px] text-faint" dateTime={m.created_at} title={new Date(m.created_at).toLocaleString("pt-BR")}>
               {formatDateTime(m.created_at)}
             </time>
@@ -159,6 +178,9 @@ export const MessageItem = memo(function MessageItem(props: MessageItemProps) {
             {m.edited_at && <span className={cn("text-[11px]", mine ? "text-white/70" : "text-faint")}> (editado)</span>}
           </div>
         ) : null}
+
+        {/* Mensagens estilizadas (bots) */}
+        {!props.isEditing && m.embeds && <EmbedList embeds={m.embeds} nameOf={nameOf} />}
 
         {/* Anexos enviados e em envio */}
         {(attachments.length > 0 || m.pendingFiles?.length) && (
