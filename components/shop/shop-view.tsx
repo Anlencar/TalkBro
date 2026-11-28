@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Crown, History, Loader2, Lock, Rocket, Sparkles, Wallet, X } from "lucide-react";
+import { Brush, Check, Crown, History, Loader2, Lock, Rocket, Sparkles, Wallet, X } from "lucide-react";
 import { ProfileCard } from "@/components/profile/profile-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -26,10 +26,11 @@ import {
 } from "@/lib/shop";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import type { CoinTx, MyBoost, ShopItem } from "@/services/shop-queries";
+import type { CoinTx, MyBoost, MyFrame, ShopItem } from "@/services/shop-queries";
+import { CreatorTab } from "./creator-tab";
 import type { Profile } from "@/types/models";
 
-type Tab = "store" | "premium" | "wallet";
+type Tab = "store" | "premium" | "wallet" | "create";
 
 interface Props {
   initialTab: Tab;
@@ -41,6 +42,8 @@ interface Props {
   owned: string[];
   transactions: CoinTx[];
   boosts: MyBoost[];
+  isCreator: boolean;
+  myFrames: MyFrame[];
 }
 
 export function Coin({ size = 18, className }: { size?: number; className?: string }) {
@@ -100,6 +103,7 @@ export function ShopView(props: Props) {
     { id: "store", label: "Loja", icon: Sparkles },
     { id: "premium", label: "Imperador", icon: Crown },
     { id: "wallet", label: "Carteira", icon: Wallet },
+    { id: "create", label: "Criar", icon: Brush },
   ];
 
   return (
@@ -142,7 +146,8 @@ export function ShopView(props: Props) {
                   {props.items
                     .filter((i) => i.kind === sec.kind)
                     .map((it) => {
-                      const isOwned = props.owned.includes(it.id) || (it.premium_only && premium);
+                      const isOwned =
+                        props.owned.includes(it.id) || (it.premium_only && premium) || it.creator_id === p.id;
                       const isOn = equipped[it.kind] === it.id;
                       return (
                         <div
@@ -159,7 +164,12 @@ export function ShopView(props: Props) {
                             <p className="truncate font-semibold">{it.name}</p>
                             {it.premium_only && <Crown className="h-3.5 w-3.5 shrink-0 text-warning" aria-label="Exclusivo do Imperador" />}
                           </div>
-                          <p className="line-clamp-2 min-h-8 text-xs text-muted">{it.description}</p>
+                          <p className="line-clamp-2 min-h-8 text-xs text-muted">
+                            {it.creator ? (
+                              <span className="font-semibold text-accent">por @{it.creator.username} · </span>
+                            ) : null}
+                            {it.description}
+                          </p>
                           <div className="mt-3">
                             {isOwned ? (
                               <Button
@@ -232,6 +242,14 @@ export function ShopView(props: Props) {
 
       {tab === "premium" && <PremiumTab {...props} premium={premium} busy={busy} run={run} />}
       {tab === "wallet" && <WalletTab {...props} />}
+      {tab === "create" && (
+        <CreatorTab
+          isCreator={props.isCreator}
+          frames={props.myFrames}
+          profile={p}
+          onSubscribe={() => setTab("premium")}
+        />
+      )}
     </div>
   );
 }
@@ -411,7 +429,7 @@ function WalletTab(props: Props) {
         <p className="mb-3 text-sm text-muted">Pix, cartão ou boleto pelo Mercado Pago. As moedas entram automaticamente após a confirmação.</p>
         {!props.paymentsEnabled && (
           <p className="mb-3 rounded-2xl bg-warning/15 px-4 py-3 text-sm text-warning">
-            As compras com dinheiro ainda estão sendo ativadas. Por enquanto, use o bônus de boas-vindas.
+            As compras com dinheiro estão temporariamente indisponíveis. Tente novamente mais tarde.
           </p>
         )}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
