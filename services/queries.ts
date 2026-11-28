@@ -6,7 +6,7 @@ import type { Permission } from "@/lib/permissions";
 import type { Channel, Profile, Server } from "@/types/models";
 
 const PROFILE_COLUMNS =
-  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, pronouns, avatar_decoration, profile_effect, name_style, premium_until, created_at";
+  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, pronouns, avatar_decoration, profile_effect, name_style, premium_until, creator_until, created_at";
 
 export const getProfile = cache(async (userId: string): Promise<Profile | null> => {
   const supabase = await createSupabaseServerClient();
@@ -32,7 +32,7 @@ export const getServer = cache(async (serverId: string): Promise<Server | null> 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("servers")
-    .select("id, owner_id, name, description, icon_url, banner_url, is_public, member_count, created_at")
+    .select("id, owner_id, name, description, icon_url, banner_url, is_public, is_official, member_count, created_at")
     .eq("id", serverId)
     .maybeSingle();
   return (data as Server | null) ?? null;
@@ -109,4 +109,23 @@ export const getServerBoostCount = cache(async (serverId: string) => {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("server_boost_count", { p_server: serverId });
   return typeof data === "number" ? data : 0;
+});
+
+/** Categorias de canais do servidor (podem estar vazias). */
+export const getServerCategories = cache(async (serverId: string) => {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("server_categories")
+    .select("id, name, position")
+    .eq("server_id", serverId)
+    .order("position")
+    .order("created_at");
+  return (data ?? []) as { id: string; name: string; position: number }[];
+});
+
+/** O usuário logado é administrador do TalkBro? */
+export const getIsPlatformAdmin = cache(async () => {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("is_platform_admin");
+  return data === true;
 });

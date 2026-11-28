@@ -10,6 +10,21 @@ export interface ShopItem {
   price: number;
   premium_only: boolean;
   sort: number;
+  creator_id: string | null;
+  creator: { username: string; display_name: string | null } | null;
+}
+
+export interface MyFrame {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  status: "pending" | "approved" | "rejected";
+  reject_reason: string | null;
+  active: boolean;
+  sales: number;
+  earned: number;
+  created_at: string;
 }
 
 export interface CoinTx {
@@ -23,19 +38,26 @@ export interface CoinTx {
 
 export interface MyBoost {
   id: string;
-  source: "premium" | "coins";
+  source: "premium" | "coins" | "admin";
   expires_at: string;
   server: { id: string; name: string; icon_url: string | null } | null;
 }
 
-/** Tudo que a Loja precisa. Cria a carteira (com bônus de boas-vindas) se ainda não existir. */
+/** Tudo que a Loja precisa. Cria a carteira (zerada) se ainda não existir. */
 export async function getShopData() {
   const user = (await getCurrentUser())!;
   const supabase = await createSupabaseServerClient();
-  // Primeiro garante a carteira (e o bônus), para o extrato já vir completo
   const wallet = await supabase.rpc("ensure_wallet");
-  const [items, owned, txs, boosts] = await Promise.all([
-    supabase.from("shop_items").select("id, kind, name, description, price, premium_only, sort").eq("active", true).order("sort"),
+  const [items, owned, txs, boosts, creator, frames] = await Promise.all([
+    supabase
+      .from("shop_items")
+      .select(
+        "id, kind, name, description, price, premium_only, sort, creator_id, creator:profiles!shop_items_creator_id_fkey(username, display_name)",
+      )
+      .eq("active", true)
+      .eq("status", "approved")
+      .order("sort")
+      .order("created_at", { ascending: false }),
     supabase.from("user_items").select("item_id").eq("user_id", user.id),
     supabase
       .from("coin_transactions")
@@ -49,11 +71,15 @@ export async function getShopData() {
       .eq("user_id", user.id)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }),
+    supabase.rpc("is_creator"),
+    supabase.rpc("my_frames"),
   ]);
 
   return {
     balance: typeof wallet.data === "number" ? wallet.data : Number(wallet.data ?? 0),
-    items: (items.data ?? []) as ShopItem[],
+    items: (items.data ?? []) as unknown as ShopItem[],
+    isCreator: creator.data === true,
+    myFrames: ((frames.data ?? []) as MyFrame[]).map((f) => ({ ...f, sales: Number(f.sales), earned: Number(f.earned) })),
     owned: ((owned.data ?? []) as { item_id: string }[]).map((o) => o.item_id),
     transactions: (txs.data ?? []) as CoinTx[],
     boosts: (boosts.data ?? []) as unknown as MyBoost[],
