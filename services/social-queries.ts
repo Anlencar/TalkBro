@@ -4,7 +4,7 @@ import { cache } from "react";
 import { createSupabaseServerClient, getCurrentUser } from "@/lib/supabase/server";
 
 const FRIEND_PROFILE =
-  "id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns, avatar_decoration, profile_effect, name_style, premium_until";
+  "id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns, avatar_decoration, profile_effect, name_style, premium_until, decoration_meta, effect_meta";
 
 export interface FriendProfile {
   id: string;
@@ -21,6 +21,8 @@ export interface FriendProfile {
   profile_effect: string | null;
   name_style: string | null;
   premium_until: string | null;
+  decoration_meta: unknown;
+  effect_meta: unknown;
 }
 
 export interface FriendRequest {

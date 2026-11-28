@@ -12,10 +12,15 @@ export interface ShopItem {
   sort: number;
   creator_id: string | null;
   creator: { username: string; display_name: string | null } | null;
+  media_type?: "image" | "video";
+  anim?: Record<string, unknown> | null;
 }
 
 export interface MyFrame {
   id: string;
+  kind: "decoration" | "effect";
+  media_type: "image" | "video";
+  anim: Record<string, unknown> | null;
   name: string;
   description: string;
   price: number;
@@ -52,7 +57,7 @@ export async function getShopData() {
     supabase
       .from("shop_items")
       .select(
-        "id, kind, name, description, price, premium_only, sort, creator_id, creator:profiles!shop_items_creator_id_fkey(username, display_name)",
+        "id, kind, name, description, price, premium_only, sort, creator_id, media_type, anim, creator:profiles!shop_items_creator_id_fkey(username, display_name)",
       )
       .eq("active", true)
       .eq("status", "approved")
