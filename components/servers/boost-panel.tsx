@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 interface BoostRow {
   id: string;
   user_id: string;
-  source: "premium" | "coins";
+  source: "premium" | "coins" | "admin";
   expires_at: string;
   profile: { username: string; display_name: string | null; avatar_url: string | null } | null;
 }
@@ -39,7 +39,13 @@ export function BoostPanel({ serverId, serverName }: { serverId: string; serverN
   const router = useRouter();
   const toast = useToast();
   const [boosts, setBoosts] = useState<BoostRow[] | null>(null);
-  const [me, setMe] = useState<{ id: string; premiumUntil: string | null; balance: number; premiumUsed: number } | null>(null);
+  const [me, setMe] = useState<{
+    id: string;
+    premiumUntil: string | null;
+    balance: number;
+    premiumUsed: number;
+    isAdmin: boolean;
+  } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -47,7 +53,7 @@ export function BoostPanel({ serverId, serverName }: { serverId: string; serverN
     const uid = auth.user?.id;
     if (!uid) return;
     const now = new Date().toISOString();
-    const [b, prof, wallet, mine] = await Promise.all([
+    const [b, prof, wallet, mine, admin] = await Promise.all([
       supabase
         .from("server_boosts")
         .select("id, user_id, source, expires_at, profile:profiles(username, display_name, avatar_url)")
@@ -57,6 +63,7 @@ export function BoostPanel({ serverId, serverName }: { serverId: string; serverN
       supabase.from("profiles").select("premium_until").eq("id", uid).maybeSingle(),
       supabase.rpc("ensure_wallet"),
       supabase.from("server_boosts").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("source", "premium").gt("expires_at", now),
+      supabase.rpc("is_platform_admin"),
     ]);
     setBoosts((b.data ?? []) as unknown as BoostRow[]);
     setMe({
@@ -64,6 +71,7 @@ export function BoostPanel({ serverId, serverName }: { serverId: string; serverN
       premiumUntil: (prof.data as { premium_until: string | null } | null)?.premium_until ?? null,
       balance: Number(wallet.data ?? 0),
       premiumUsed: mine.count ?? 0,
+      isAdmin: admin.data === true,
     });
   }, [serverId, supabase]);
 
@@ -165,16 +173,23 @@ export function BoostPanel({ serverId, serverName }: { serverId: string; serverN
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {premium && (
+          {me?.isAdmin ? (
+            <Button onClick={() => void boost(false)} loading={busy === "coins"}>
+              <Rocket className="h-4 w-4" /> Impulsionar de graça (admin)
+            </Button>
+          ) : null}
+          {!me?.isAdmin && premium && (
             <Button variant="secondary" onClick={() => void boost(true)} loading={busy === "premium"} disabled={!me || premiumLeft <= 0}>
               <Crown className="h-4 w-4 text-warning" /> Usar impulso do Imperador ({Math.max(0, premiumLeft)})
             </Button>
           )}
-          <Button onClick={() => void boost(false)} loading={busy === "coins"} disabled={!me || (me?.balance ?? 0) < BOOST_PRICE}>
-            <Rocket className="h-4 w-4" /> Impulsionar · {BOOST_PRICE} {COIN_NAME}
-          </Button>
+          {!me?.isAdmin && (
+            <Button onClick={() => void boost(false)} loading={busy === "coins"} disabled={!me || (me?.balance ?? 0) < BOOST_PRICE}>
+              <Rocket className="h-4 w-4" /> Impulsionar · {BOOST_PRICE} {COIN_NAME}
+            </Button>
+          )}
         </div>
-        {me && me.balance < BOOST_PRICE && !premiumLeft && (
+        {me && !me.isAdmin && me.balance < BOOST_PRICE && !premiumLeft && (
           <p className="w-full text-xs text-muted">
             Sem saldo suficiente.{" "}
             <Link href="/shop?tab=wallet" className="text-accent hover:underline">

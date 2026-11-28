@@ -3,29 +3,45 @@ import { canOpenServerSettings } from "@/lib/server-settings-tabs";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { getUnreadChannelIds } from "@/services/chat-queries";
 import { boostLevel } from "@/lib/shop";
-import { getMyServerPermissions, getServer, getServerBoostCount, getServerChannels } from "@/services/queries";
+import {
+  getMyServerPermissions,
+  getServer,
+  getServerBoostCount,
+  getServerCategories,
+  getServerChannels,
+} from "@/services/queries";
 import type { Channel } from "@/types/models";
-import { VoiceParticipants, VoiceWatch } from "@/components/voice/voice-participants";
-import { ChannelLink } from "./channel-link";
+import { VoiceWatch } from "@/components/voice/voice-participants";
+import { ChannelTree, type ChannelGroup } from "./channel-tree";
 import { ServerMenu } from "./server-menu";
 
-function groupByCategory(channels: Channel[]) {
-  const groups = new Map<string, Channel[]>();
+/** Sem categoria primeiro; depois as categorias na ordem salva (inclusive vazias). */
+function buildGroups(channels: Channel[], categories: { id: string; name: string }[]): ChannelGroup[] {
+  const byName = new Map<string, ChannelGroup>();
+  const loose: Channel[] = [];
+  for (const cat of categories) byName.set(cat.name.toLowerCase(), { name: cat.name, categoryId: cat.id, channels: [] });
   for (const c of channels) {
-    const key = c.category ?? "";
-    groups.set(key, [...(groups.get(key) ?? []), c]);
+    if (!c.category) {
+      loose.push(c);
+      continue;
+    }
+    const key = c.category.toLowerCase();
+    if (!byName.has(key)) byName.set(key, { name: c.category, categoryId: null, channels: [] });
+    byName.get(key)!.channels.push(c);
   }
-  return [...groups.entries()];
+  return [{ name: null, categoryId: null, channels: loose }, ...byName.values()];
 }
 
 export async function ServerSidebar({ serverId }: { serverId: string }) {
-  const [user, server, channels, perms, boosts] = await Promise.all([
+  const [user, server, channels, perms, boosts, categories] = await Promise.all([
     getCurrentUser(),
     getServer(serverId),
     getServerChannels(serverId),
     getMyServerPermissions(serverId),
     getServerBoostCount(serverId),
+    getServerCategories(serverId),
   ]);
+  const canManage = hasPermission(perms, "manage_channels");
   if (!server) return null;
   const unread = user ? await getUnreadChannelIds(channels.filter((c) => c.type === "text"), user.id) : new Set<string>();
 
@@ -37,28 +53,20 @@ export async function ServerSidebar({ serverId }: { serverId: string }) {
         bannerUrl={server.banner_url}
         canInvite={hasPermission(perms, "create_invites")}
         canSettings={canOpenServerSettings(perms)}
-        canManageChannels={hasPermission(perms, "manage_channels")}
+        canManageChannels={canManage}
+        isOfficial={!!server.is_official}
+        categories={categories.map((c) => c.name)}
         isOwner={server.owner_id === user?.id}
         boostLevel={boostLevel(boosts)}
       />
       <VoiceWatch channelIds={channels.filter((c) => c.type !== "text").map((c) => c.id)} />
       <nav aria-label="Canais" className="space-y-4 p-2 pt-3">
-        {channels.length === 0 && <p className="px-2 text-xs text-muted">Nenhum canal visível para você.</p>}
-        {groupByCategory(channels).map(([category, list]) => (
-          <div key={category || "sem-categoria"}>
-            {category && (
-              <p className="mb-1 px-2 text-[11px] font-bold uppercase tracking-wide text-faint">{category}</p>
-            )}
-            <ul className="space-y-0.5">
-              {list.map((c) => (
-                <li key={c.id}>
-                  <ChannelLink serverId={server.id} channel={c} unread={unread.has(c.id)} />
-                  {c.type !== "text" && <VoiceParticipants channelId={c.id} />}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <ChannelTree
+          serverId={server.id}
+          groups={buildGroups(channels, categories)}
+          unread={[...unread]}
+          canManage={canManage}
+        />
       </nav>
     </div>
   );

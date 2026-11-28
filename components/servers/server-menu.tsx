@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ChevronDown, DoorOpen, PlusCircle, Rocket, Settings, UserPlus } from "lucide-react";
+import { BadgeCheck, ChevronDown, DoorOpen, FolderPlus, PlusCircle, Rocket, Settings, UserPlus } from "lucide-react";
+import { CategoryModal, CreateChannelModal } from "./channel-creation";
 import { leaveServerAction } from "@/app/actions/servers";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -18,6 +19,8 @@ interface Props {
   canInvite: boolean;
   canSettings: boolean;
   canManageChannels: boolean;
+  isOfficial?: boolean;
+  categories?: string[];
   isOwner: boolean;
   boostLevel?: number;
 }
@@ -29,6 +32,8 @@ export function ServerMenu({
   canInvite,
   canSettings,
   canManageChannels,
+  isOfficial = false,
+  categories = [],
   isOwner,
   boostLevel = 0,
 }: Props) {
@@ -36,6 +41,8 @@ export function ServerMenu({
   const [inviteOpen, setInviteOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [boostOpen, setBoostOpen] = useState(false);
+  const [channelOpen, setChannelOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -94,6 +101,9 @@ export function ServerMenu({
               </span>
             )}
             <span className="truncate font-display text-lg font-extrabold drop-shadow">{serverName}</span>
+            {isOfficial && (
+              <BadgeCheck className="h-4 w-4 shrink-0 text-sky-400 drop-shadow" aria-label="Servidor oficial do TalkBro" />
+            )}
           </span>
           {hasItems && (
             <ChevronDown className={`h-5 w-5 shrink-0 rounded-full bg-surface/70 p-0.5 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -136,14 +146,28 @@ export function ServerMenu({
             </Link>
           )}
           {canManageChannels && (
-            <Link
-              role="menuitem"
-              href={`/servers/${serverId}/settings?tab=channels`}
-              onClick={() => setOpen(false)}
-              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm text-fg hover:bg-surface-2"
-            >
-              Criar canal <PlusCircle className="h-4 w-4" />
-            </Link>
+            <>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setChannelOpen(true);
+                }}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm text-fg hover:bg-surface-2"
+              >
+                Criar canal <PlusCircle className="h-4 w-4" />
+              </button>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setCategoryOpen(true);
+                }}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm text-fg hover:bg-surface-2"
+              >
+                Criar categoria <FolderPlus className="h-4 w-4" />
+              </button>
+            </>
           )}
           {!isOwner && (
             <button
@@ -162,6 +186,13 @@ export function ServerMenu({
 
       {canInvite && (
         <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} serverId={serverId} serverName={serverName} />
+      )}
+
+      {canManageChannels && (
+        <>
+          <CreateChannelModal open={channelOpen} onClose={() => setChannelOpen(false)} serverId={serverId} categories={categories} />
+          <CategoryModal open={categoryOpen} onClose={() => setCategoryOpen(false)} serverId={serverId} />
+        </>
       )}
 
       <Modal open={boostOpen} onClose={() => setBoostOpen(false)} title="Impulsionar servidor" className="max-h-[90dvh] max-w-3xl overflow-y-auto">
