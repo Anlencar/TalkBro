@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { decorationClass } from "@/lib/shop";
+import { decorationClass, frameSrc, isCreatorFrame } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import type { PresenceStatus } from "@/types/models";
 
@@ -55,7 +55,16 @@ export function Avatar({ src, alt, size = 40, presence, speaking, decoration, cl
         className="h-full w-full rounded-full bg-surface-2 object-cover"
         unoptimized={!!src}
       />
-      {decoration && (
+      {isCreatorFrame(decoration) ? (
+        // eslint-disable-next-line @next/next/no-img-element -- moldura enviada por criador (pode ser GIF)
+        <img
+          src={frameSrc(decoration)}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="pointer-events-none absolute left-1/2 top-1/2 z-[1] h-[136%] w-[136%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain"
+        />
+      ) : decoration && (
         <span
           aria-hidden
           className={decorationClass(decoration)}
