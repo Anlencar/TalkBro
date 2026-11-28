@@ -20,6 +20,8 @@ export interface Profile {
   name_style?: string | null;
   premium_until?: string | null;
   creator_until?: string | null;
+  decoration_meta?: unknown;
+  effect_meta?: unknown;
   created_at: string;
 }
 
