@@ -240,3 +240,8 @@ body {
 @keyframes tb-aurora { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
 @keyframes tb-hue { to { filter: hue-rotate(360deg); } }
 @keyframes tb-slide { to { background-position: 300% 0; } }
+
+/* Animações das criações de usuários (molduras e efeitos) */
+@keyframes tb-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(var(--tb-pulse, 1.05)); } }
+@keyframes tb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--tb-float, 4px) * -1)); } }
+@keyframes tb-drift { from { transform: scale(1.15) translate(-3%, -2%); } to { transform: scale(1.15) translate(3%, 2%); } }
