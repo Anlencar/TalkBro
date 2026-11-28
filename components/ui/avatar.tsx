@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
+import { CreatorFrame } from "@/components/ui/creator-media";
+import { sanitizeMeta } from "@/lib/creator-anim";
 import { decorationClass, frameSrc, isCreatorFrame } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import type { PresenceStatus } from "@/types/models";
@@ -30,10 +32,14 @@ interface AvatarProps {
   speaking?: boolean;
   /** Decoração da loja já validada (use visibleItem) */
   decoration?: string | null;
+  /** Mídia/animação da moldura de criador (vem do perfil) */
+  decorationMeta?: unknown;
+  /** Prévia no estúdio: arquivo local ainda não publicado */
+  decorationSrc?: string | null;
   className?: string;
 }
 
-export function Avatar({ src, alt, size = 40, presence, speaking, decoration, className }: AvatarProps) {
+export function Avatar({ src, alt, size = 40, presence, speaking, decoration, decorationMeta, decorationSrc, className }: AvatarProps) {
   const dot = Math.max(10, Math.round(size * 0.3));
   const ring = Math.max(2, Math.round(size / 22));
   return (
@@ -55,15 +61,10 @@ export function Avatar({ src, alt, size = 40, presence, speaking, decoration, cl
         className="h-full w-full rounded-full bg-surface-2 object-cover"
         unoptimized={!!src}
       />
-      {isCreatorFrame(decoration) ? (
-        // eslint-disable-next-line @next/next/no-img-element -- moldura enviada por criador (pode ser GIF)
-        <img
-          src={frameSrc(decoration)}
-          alt=""
-          aria-hidden
-          draggable={false}
-          className="pointer-events-none absolute left-1/2 top-1/2 z-[1] h-[136%] w-[136%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain"
-        />
+      {decorationSrc ? (
+        <CreatorFrame src={decorationSrc} {...sanitizeMeta(decorationMeta)} />
+      ) : isCreatorFrame(decoration) ? (
+        <CreatorFrame src={frameSrc(decoration)} {...sanitizeMeta(decorationMeta)} />
       ) : decoration && (
         <span
           aria-hidden
