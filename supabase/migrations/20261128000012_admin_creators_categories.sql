@@ -26,7 +26,7 @@ end $$;
 --  sem nenhuma política de escrita)
 insert into public.platform_admins (user_id)
 select u.id from auth.users u
- where lower(u.email) = 'quisofarm67@gmail.com'
+ where lower(u.email) = 'kizofarm67@gmail.com'
    and exists (select 1 from public.profiles p where p.id = u.id)
 on conflict do nothing;
 
