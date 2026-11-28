@@ -44,6 +44,8 @@ interface Props {
   boosts: MyBoost[];
   isCreator: boolean;
   myFrames: MyFrame[];
+  /** Conta administradora: pega tudo de graça */
+  isAdmin: boolean;
 }
 
 export function Coin({ size = 18, className }: { size?: number; className?: string }) {
@@ -198,11 +200,17 @@ export function ShopView(props: Props) {
                                 size="sm"
                                 className="w-full"
                                 loading={busy === `buy:${it.id}`}
-                                disabled={props.balance < it.price}
+                                disabled={!props.isAdmin && props.balance < it.price}
                                 onClick={() => void buy(it)}
-                                title={props.balance < it.price ? "Saldo insuficiente" : undefined}
+                                title={!props.isAdmin && props.balance < it.price ? "Saldo insuficiente" : undefined}
                               >
-                                <Coin size={16} /> {formatCoins(it.price)}
+                                {props.isAdmin ? (
+                                  "Pegar de graça"
+                                ) : (
+                                  <>
+                                    <Coin size={16} /> {formatCoins(it.price)}
+                                  </>
+                                )}
                               </Button>
                             )}
                           </div>
