@@ -13,6 +13,9 @@ export function isPublicPath(pathname: string) {
 }
 
 export async function updateSession(request: NextRequest) {
+  // API dos bots: autenticação pelo token do bot, sem sessão nem cookies
+  if (request.nextUrl.pathname.startsWith("/api/bot/")) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   if (!publicEnv.supabaseUrl || !publicEnv.supabaseAnonKey) {
