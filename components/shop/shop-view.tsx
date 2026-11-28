@@ -23,10 +23,14 @@ import {
   PREMIUM_PLANS,
   TB_COIN_ICON,
   TB_GIFT_ICON,
+  frameSrc,
+  isCreatorFrame,
 } from "@/lib/shop";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { CoinTx, MyBoost, MyFrame, ShopItem } from "@/services/shop-queries";
+import { CreatorEffect } from "@/components/ui/creator-media";
+import { sanitizeMeta } from "@/lib/creator-anim";
 import { CreatorTab } from "./creator-tab";
 import type { Profile } from "@/types/models";
 
@@ -241,6 +245,9 @@ export function ShopView(props: Props) {
                 effect: previewSlots.effect,
                 nameStyle: previewSlots.name_style,
                 premiumUntil: previewPremium,
+                decorationMeta:
+                  preview?.kind === "decoration" ? itemMeta(preview) : p.decoration_meta,
+                effectMeta: preview?.kind === "effect" ? itemMeta(preview) : p.effect_meta,
               }}
             />
             <p className="mt-2 text-xs text-faint">Passe o mouse num item para ver como fica em você.</p>
@@ -262,17 +269,23 @@ export function ShopView(props: Props) {
   );
 }
 
+const itemMeta = (it: ShopItem) => ({ media: it.media_type ?? "image", anim: it.anim ?? {} });
+
 function ItemPreview({ item, profile }: { item: ShopItem; profile: Profile }) {
   if (item.kind === "decoration")
     return (
       <div className="flex h-28 items-center justify-center rounded-2xl bg-surface-2">
-        <Avatar src={profile.avatar_url} alt="" size={64} decoration={item.id} />
+        <Avatar src={profile.avatar_url} alt="" size={64} decoration={item.id} decorationMeta={itemMeta(item)} />
       </div>
     );
   if (item.kind === "effect")
     return (
       <div className="relative h-28 overflow-hidden rounded-2xl bg-gradient-to-br from-surface-3 to-surface-2">
-        <span aria-hidden className={effectClass(item.id)} />
+        {isCreatorFrame(item.id) ? (
+          <CreatorEffect src={frameSrc(item.id)} {...sanitizeMeta(itemMeta(item))} />
+        ) : (
+          <span aria-hidden className={effectClass(item.id)} />
+        )}
         <div className="absolute bottom-2 left-2">
           <Avatar src={profile.avatar_url} alt="" size={36} />
         </div>
