@@ -1,15 +1,16 @@
 import { getDmList } from "@/services/chat-queries";
 import { getPendingFriendCount } from "@/services/social-queries";
+import { getIsPlatformAdmin } from "@/services/queries";
 import type { PresenceStatus } from "@/types/models";
 import { DmLink } from "./dm-link";
 import { HomeNavLink } from "./home-nav-link";
 
 export async function HomeSidebar() {
-  const [dms, pending] = await Promise.all([getDmList(), getPendingFriendCount()]);
+  const [dms, pending, isAdmin] = await Promise.all([getDmList(), getPendingFriendCount(), getIsPlatformAdmin()]);
 
   return (
     <div className="flex flex-col gap-1 p-2">
-      <HomeNavLink pendingFriends={pending} />
+      <HomeNavLink pendingFriends={pending} isAdmin={isAdmin} />
 
       <p className="mt-4 px-2 text-[11px] font-bold uppercase tracking-wide text-faint">Mensagens diretas</p>
       {dms.length === 0 ? (

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Store, Users } from "lucide-react";
+import { Home, ShieldCheck, Store, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -11,11 +11,14 @@ const LINKS = [
   { href: "/shop", label: "Loja", icon: Store },
 ] as const;
 
-export function HomeNavLink({ pendingFriends = 0 }: { pendingFriends?: number }) {
+export function HomeNavLink({ pendingFriends = 0, isAdmin = false }: { pendingFriends?: number; isAdmin?: boolean }) {
   const path = usePathname();
+  const links: ReadonlyArray<{ href: string; label: string; icon: typeof Home }> = isAdmin
+    ? [...LINKS, { href: "/admin", label: "Admin", icon: ShieldCheck }]
+    : LINKS;
   return (
     <nav aria-label="Atalhos" className="flex flex-col gap-0.5">
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, icon: Icon }) => {
         const active = path === href || path.startsWith(`${href}/`);
         return (
           <Link
