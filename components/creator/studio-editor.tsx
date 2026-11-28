@@ -547,7 +547,7 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
   const addAsset = (f: File | undefined) => {
     if (!f) return;
     if (!LAYER_TYPES.includes(f.type)) return toast.error("Asset recusado", "Use PNG, GIF ou WebP (de preferência com fundo transparente).");
-    if (f.size > LAYER_MAX_BYTES) return toast.error("Asset muito grande", "Cada asset pode ter até 1 MB.");
+    if (f.size > LAYER_MAX_BYTES) return toast.error("Asset muito grande", "Cada asset pode ter até 4 MB.");
     const used = new Set(anim.layers.map((l) => l.n));
     const n = [1, 2, 3, 4, 5].find((i) => !used.has(i));
     if (!n) return toast.error("Limite de camadas", `No máximo ${MAX_LAYERS} assets por criação.`);
@@ -772,7 +772,7 @@ export function StudioEditor({ profile, onPublished }: { profile: Profile; onPub
               <Plus className="h-4 w-4" /> Adicionar asset
             </Button>
             <span className="text-xs text-faint">
-              {anim.layers.length}/{MAX_LAYERS} · PNG, GIF ou WebP até 1 MB cada
+              {anim.layers.length}/{MAX_LAYERS} · PNG, GIF ou WebP até 4 MB cada
             </span>
             <input
               ref={assetInput}
