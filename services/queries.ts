@@ -6,7 +6,7 @@ import type { Permission } from "@/lib/permissions";
 import type { Channel, Profile, Server } from "@/types/models";
 
 const PROFILE_COLUMNS =
-  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, pronouns, avatar_decoration, profile_effect, name_style, premium_until, creator_until, decoration_meta, effect_meta, created_at";
+  "id, username, display_name, avatar_url, banner_url, accent_color, bio, custom_status, presence, pronouns, avatar_decoration, profile_effect, name_style, premium_until, creator_until, decoration_meta, effect_meta, public_id, bio_color, bio_color2, is_bot, created_at";
 
 export const getProfile = cache(async (userId: string): Promise<Profile | null> => {
   const supabase = await createSupabaseServerClient();
@@ -76,6 +76,10 @@ export interface MemberListItem {
     | "premium_until"
     | "decoration_meta"
     | "effect_meta"
+    | "is_bot"
+    | "public_id"
+    | "bio_color"
+    | "bio_color2"
   >;
 }
 
@@ -84,7 +88,7 @@ export const getServerMembers = cache(async (serverId: string, limit = 100): Pro
   const { data } = await supabase
     .from("server_members")
     .select(
-      "user_id, nickname, profile:profiles(id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns, avatar_decoration, profile_effect, name_style, premium_until, decoration_meta, effect_meta)",
+      "user_id, nickname, profile:profiles(id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns, avatar_decoration, profile_effect, name_style, premium_until, decoration_meta, effect_meta, is_bot, public_id, bio_color, bio_color2)",
     )
     .eq("server_id", serverId)
     .order("joined_at", { ascending: true })

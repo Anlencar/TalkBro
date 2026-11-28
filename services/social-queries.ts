@@ -4,7 +4,7 @@ import { cache } from "react";
 import { createSupabaseServerClient, getCurrentUser } from "@/lib/supabase/server";
 
 const FRIEND_PROFILE =
-  "id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns, avatar_decoration, profile_effect, name_style, premium_until, decoration_meta, effect_meta";
+  "id, username, display_name, avatar_url, presence, custom_status, banner_url, bio, accent_color, pronouns, avatar_decoration, profile_effect, name_style, premium_until, decoration_meta, effect_meta, public_id, is_bot, bio_color, bio_color2";
 
 export interface FriendProfile {
   id: string;
@@ -23,6 +23,10 @@ export interface FriendProfile {
   premium_until: string | null;
   decoration_meta: unknown;
   effect_meta: unknown;
+  public_id?: number | string | null;
+  is_bot?: boolean;
+  bio_color?: string | null;
+  bio_color2?: string | null;
 }
 
 export interface FriendRequest {
@@ -35,10 +39,10 @@ export interface FriendRequest {
 /** Amigos e pedidos pendentes do usuário logado (RLS: só os envolvidos). */
 export const getFriendsData = cache(async () => {
   const user = await getCurrentUser();
-  if (!user) return { friends: [] as FriendProfile[], requests: [] as FriendRequest[] };
+  if (!user) return { friends: [] as FriendProfile[], requests: [] as FriendRequest[], blocked: [] as FriendProfile[] };
   const supabase = await createSupabaseServerClient();
 
-  const [f, r] = await Promise.all([
+  const [f, r, bl] = await Promise.all([
     supabase
       .from("friendships")
       .select(`user_a, user_b, a:profiles!friendships_user_a_fkey(${FRIEND_PROFILE}), b:profiles!friendships_user_b_fkey(${FRIEND_PROFILE})`),
@@ -48,6 +52,11 @@ export const getFriendsData = cache(async () => {
         `id, created_at, sender_id, receiver_id, sender:profiles!friendship_requests_sender_id_fkey(${FRIEND_PROFILE}), receiver:profiles!friendship_requests_receiver_id_fkey(${FRIEND_PROFILE})`,
       )
       .eq("status", "pending")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("user_blocks")
+      .select(`created_at, blocked:profiles!user_blocks_blocked_id_fkey(${FRIEND_PROFILE})`)
+      .eq("blocker_id", user.id)
       .order("created_at", { ascending: false }),
   ]);
 
@@ -67,7 +76,11 @@ export const getFriendsData = cache(async () => {
     })
     .filter((x): x is FriendRequest => !!x);
 
-  return { friends, requests };
+  const blocked = ((bl.data ?? []) as unknown as { blocked: FriendProfile | null }[])
+    .map((row) => row.blocked)
+    .filter((p): p is FriendProfile => !!p);
+
+  return { friends, requests, blocked };
 });
 
 export const getPendingFriendCount = cache(async () => {

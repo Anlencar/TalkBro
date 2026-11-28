@@ -113,7 +113,9 @@ export async function getDmPeer(conversationId: string, userId: string) {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("direct_conversation_members")
-    .select("user_id, profile:profiles(id, username, display_name, avatar_url, presence, custom_status)")
+    .select(
+      "user_id, profile:profiles(id, username, display_name, avatar_url, presence, custom_status, avatar_decoration, decoration_meta, name_style, premium_until, is_bot)",
+    )
     .eq("conversation_id", conversationId);
   const rows = (data ?? []) as unknown as { user_id: string; profile: ChatProfile & { presence: string; custom_status: string | null } }[];
   if (!rows.some((r) => r.user_id === userId)) return null;
