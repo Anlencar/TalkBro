@@ -25,7 +25,7 @@ export interface Keyframe {
 
 export const MAX_KEYFRAMES = 8;
 export const MAX_LAYERS = 5;
-export const LAYER_MAX_BYTES = 1024 * 1024;
+export const LAYER_MAX_BYTES = 4 * 1024 * 1024;
 export const LAYER_TYPES = ["image/png", "image/gif", "image/webp"];
 
 /** Asset extra (camada) com posição e linha do tempo próprias. */
