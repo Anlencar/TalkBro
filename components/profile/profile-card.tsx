@@ -28,6 +28,15 @@ export interface ProfileCardData {
   layerSrcs?: (string | null)[];
 }
 
+/** Selo "BOT" ao lado do nome. */
+export function BotBadge({ className }: { className?: string }) {
+  return (
+    <span className={cn("inline-flex shrink-0 items-center rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold leading-none text-white", className)}>
+      BOT
+    </span>
+  );
+}
+
 /** Cartão de perfil (prévia das configurações, clique em membros, amigos). */
 export function ProfileCard({ p, className, children }: { p: ProfileCardData; className?: string; children?: React.ReactNode }) {
   const accent = p.accentColor ?? "#8b5cf6";
