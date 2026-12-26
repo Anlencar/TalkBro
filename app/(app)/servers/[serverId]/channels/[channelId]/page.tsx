@@ -124,6 +124,11 @@ export default async function ChannelPage({ params }: { params: Params }) {
     username: m.profile.username,
     display_name: m.nickname || m.profile.display_name,
     avatar_url: m.profile.avatar_url,
+    avatar_decoration: m.profile.avatar_decoration,
+    decoration_meta: m.profile.decoration_meta,
+    name_style: m.profile.name_style,
+    premium_until: m.profile.premium_until,
+    is_bot: m.profile.is_bot,
   }));
 
   return (
